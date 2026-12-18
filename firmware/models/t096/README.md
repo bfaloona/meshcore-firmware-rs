@@ -1,10 +1,10 @@
-# MeshCore-RS Companion для Heltec Mesh Node T096
+# MeshCore-RS Companion for the Heltec Mesh Node T096
 
-Подключение к приложению MeshCore по BLE или USB. PIN для BLE отображается на TFT. Встроенный GNSS включается на странице GPS. Параметры радио при первом запуске унаследованы от nRF52840 Companion в MeshCore-RS. Мощность SX1262 по умолчанию 9 дБм до усилителя KCT8103L.
+Connects to the MeshCore app over BLE or USB. The BLE PIN is shown on the TFT. The built-in GNSS is turned on from the GPS page. The radio settings at first start are inherited from the nRF52840 Companion in MeshCore-RS. The SX1262 power defaults to 9 dBm before the KCT8103L amplifier.
 
-### Сборка
+### Build
 
-Из корня репозитория:
+From the repository root:
 
 ```powershell
 cd firmware/models/t096
@@ -12,33 +12,33 @@ cargo build --locked --release --bin companion
 python ../../../tools/uf2/elf2uf2.py target/thumbv7em-none-eabihf/release/companion meshcore-rs-heltec-t096-companion.uf2 --bin heltec-t096-companion.bin
 ```
 
-На Windows при ошибке длинного пути в сборке вложенного установщика задайте `CARGO_TARGET_DIR` на короткий каталог. ELF будет в `$CARGO_TARGET_DIR/thumbv7em-none-eabihf/release/companion`.
+On Windows, if the build of the nested installer fails with a long-path error, set `CARGO_TARGET_DIR` to a short directory. The ELF will be in `$CARGO_TARGET_DIR/thumbv7em-none-eabihf/release/companion`.
 
-### Установка
+### Installation
 
-1. Подключите антенну LoRa и USB-кабель. Дважды быстро нажмите RST.
-2. Если на диске загрузчика есть `CURRENT.UF2`, сохраните его для отката. Если важны прежняя идентичность и настройки, экспортируйте их в старой прошивке. Companion создаёт собственную идентичность при первой установке.
-3. Скопируйте `meshcore-rs-heltec-t096-companion.uf2` на диск загрузчика. Дождитесь автоматической перезагрузки.
-4. Откройте MeshCore, выберите устройство `MeshCore-…` и введите PIN с экрана T096. Задайте параметры LoRa своей сети.
+1. Connect the LoRa antenna and the USB cable. Press RST twice quickly.
+2. If the bootloader's drive has a `CURRENT.UF2`, save it for a rollback. If the previous identity and settings matter, export them in the old firmware. The Companion creates its own identity on first installation.
+3. Copy `meshcore-rs-heltec-t096-companion.uf2` to the bootloader's drive. Wait for the automatic reboot.
+4. Open MeshCore, choose the `MeshCore-…` device and enter the PIN from the T096's screen. Set your network's LoRa parameters.
 
-Первая установка версии с OTA выполняется через UF2. У неё та же область данных Companion, что у первой Rust-сборки. Для восстановления по USB после прерванного OTA используйте UF2 с поддержкой OTA, чтобы устройство могло прочитать временную копию данных.
+The first installation of a version with OTA is done through UF2. It has the same Companion data area as the first Rust build. To recover over USB after an interrupted OTA, use a UF2 with OTA support, so that the device can read the temporary copy of the data.
 
-### Обновления по LoRa
+### Updates over LoRa
 
-Нужен напрямую слышимый репитер MeshCore-RS с поддержкой платы `heltec-t096`, `set fw.serve on` и доступом к серверу с подписанной дельтой `.mcfd` для роли `companion`. Дельта должна быть построена от точного `.bin` текущей сборки. Для локальной сборки сохраните `.bin`, полученный вместе с UF2. CI включает T096 в общую сборку подписанных выпусков и дельт.
+You need a directly heard MeshCore-RS repeater that supports the `heltec-t096` board, with `set fw.serve on` and access to a server that has a signed `.mcfd` delta for the `companion` role. The delta must be built from the exact `.bin` of the current build. For a local build, keep the `.bin` produced together with the UF2. CI includes the T096 in the common build of signed releases and deltas.
 
-В CLI Companion задайте отпечаток ключа, которым подписан выпуск, затем включите режим.
+In the Companion's CLI, set the fingerprint of the key the release is signed with, then turn the mode on.
 
 ```text
-set fw.root <отпечаток-публичного-ключа>
+set fw.root <public-key-fingerprint>
 set fw.auto install
 fw
 ```
 
-На чистой установке автообновление выключено. `set fw.auto download` скачивает дельту и ждёт `fw install`. `set fw.source auto` выбирает репитер автоматически. `fw check` запрашивает обновление сразу. Для dev-выпусков доступно `set fw.channel dev`.
+On a clean installation automatic updates are off. `set fw.auto download` downloads the delta and waits for `fw install`. `set fw.source auto` picks a repeater automatically. `fw check` asks for an update right away. For dev releases, `set fw.channel dev` is available.
 
-Настройки, идентичность, каналы, BLE-пары и контакты временно хранятся отдельно, пока область Companion занята дельтой. При трёх неудачных пробных загрузках установщик возвращает предыдущую прошивку. Если для сохранения данных или обратной дельты не хватает места, установка отменяется. Если загрузчик запомнил CRC прежнего образа через serial DFU, установите сборку через UF2.
+Settings, identity, channels, BLE pairings and contacts are kept separately for a while, as long as the Companion area is taken up by the delta. After three failed trial boots the installer brings back the previous firmware. If there is not enough room to keep the data or the reverse delta, the installation is canceled. If the bootloader has remembered the CRC of the previous image through serial DFU, install the build through UF2.
 
-Сборка рассчитана на штатный загрузчик с S140 6.1.1. Программный порог штатной прошивки 3,3 В при низком заряде пока не перенесён. Сборка и OTA проверены вне платы.
+The build is meant for the stock bootloader with S140 6.1.1. The stock firmware's 3.3 V software threshold at low charge has not been carried over yet. The build and OTA have been checked off the board.
 
-Распиновка по [схеме Heltec V0.2](https://resource.heltec.cn/download/Mesh_Node_T096/Schematic/Mesh_Node_T096_V0.2.pdf) и [варианту MeshCore](https://github.com/meshcore-dev/MeshCore/tree/75b04ef06def54b348400cb1b138afb6749ffd4f/variants/heltec_t096).
+Pinout from the [Heltec V0.2 schematic](https://resource.heltec.cn/download/Mesh_Node_T096/Schematic/Mesh_Node_T096_V0.2.pdf) and the [MeshCore variant](https://github.com/meshcore-dev/MeshCore/tree/75b04ef06def54b348400cb1b138afb6749ffd4f/variants/heltec_t096).
