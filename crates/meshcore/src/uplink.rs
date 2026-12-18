@@ -1,6 +1,6 @@
 //! MQTT observer ("uplink") messages, compatible with the MeshCoreTel `pkio` firmware: every
 //! received (and optionally transmitted) packet and a periodic status go to
-//! `meshcore/<IATA>/<PUBKEY>/{packets,status}` on meshcoretel.ru / LetsMesh / ommesh.
+//! `meshcore/<IATA>/<PUBKEY>/{packets,status}` on meshcoretel.ru and ommesh.
 //!
 //! This module holds the transport-independent parts: topic and JSON formats (byte-exact with
 //! the C++ implementation), the Ed25519 JWT used as the MQTT password, and a minimal MQTT 3.1.1
@@ -187,7 +187,7 @@ fn base64url(data: &[u8]) -> String {
     out
 }
 
-/// JWT for LetsMesh / ommesh: Ed25519 over `b64(header).b64(payload)` with the node key,
+/// JWT for ommesh: Ed25519 over `b64(header).b64(payload)` with the node key,
 /// signature appended as 128 uppercase hex chars (not base64url).
 pub fn jwt(id: &LocalIdentity, aud: &str, iat: u32, owner: Option<&str>, email: Option<&str>) -> String {
     let mut payload = format!(
@@ -354,7 +354,8 @@ pub mod ws {
     }
 
     /// The server accepted the upgrade (status line `HTTP/1.1 101`). The accept hash is not
-    /// checked: TLS already authenticates the server.
+    /// checked, on the assumption of a TLS transport; the firmware has no TLS and does not call
+    /// this module.
     pub fn upgrade_accepted(response_head: &[u8]) -> bool {
         response_head.starts_with(b"HTTP/1.1 101")
     }

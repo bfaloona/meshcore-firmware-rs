@@ -3,8 +3,7 @@
 What changes from release to release, for node owners. Newest releases on top. The release notes on
 GitHub are taken from here: a release is not built until this file has a section with its version
 (`## 0.9.0-dev.2` and so on). A change that will go into the next release is written into
-its section right away, in the same commit. A stable release is a dev release that has lived 7 days on the test
-nodes; it has no section of its own, its notes are assembled from the sections of the dev releases since the last
+its section right away, in the same commit. A stable release is a dev release promoted after 7 days; it has no section of its own, its notes are assembled from the sections of the dev releases since the last
 stable.
 
 The sections up to and including 0.9.0-dev.29 come from [cm4ker/meshcore-rs](https://github.com/cm4ker/meshcore-rs); from that point this repository continues on its own.
