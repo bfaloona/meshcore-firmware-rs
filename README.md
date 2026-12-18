@@ -1,226 +1,229 @@
-# MeshCore на Rust
+# MeshCore in Rust
 
-Прошивка [MeshCore](https://github.com/meshcore-dev/MeshCore), переписанная на Rust: репитер (с room server)
-и компаньон (companion radio).
-Совместима по эфиру с оригинальной C++ прошивкой (v1.18): тот же формат пакетов, та же
-криптография, та же логика маршрутизации.
-Проверена в живой сети: компаньон MeshCore v1.18 логинится, получает статус, телеметрию, ACL,
-выполняет CLI и TRACE через эту прошивку.
+[MeshCore](https://github.com/meshcore-dev/MeshCore) firmware rewritten in Rust: a repeater (with room server)
+and a companion (companion radio).
+Compatible on air with the original C++ firmware (v1.18): the same packet format, the same
+cryptography, the same routing logic.
+Tested on a live network: a MeshCore v1.18 companion logs in, gets status, telemetry, ACL,
+and runs CLI and TRACE through this firmware.
 
-## Поддерживаемые устройства
+This project continues [cm4ker/meshcore-rs](https://github.com/cm4ker/meshcore-rs), which is now archived.
+Thanks to cm4ker and the contributors for the original work.
 
-| Устройство | Крейт | Чип и радио | Экран | Репитер | Компаньон | Связь с приложением | Обновление по воздуху |
+## Supported devices
+
+| Device | Crate | Chip and radio | Screen | Repeater | Companion | App connection | Over-the-air update |
 |---|---|---|---|---|---|---|---|
-| Heltec WiFi LoRa 32 V4 (V4.2, V4.3) | `firmware/models/heltec/v4` | ESP32-S3, SX1262 + FEM (GC1109 / KCT8103L), flash 16 МБ | OLED 128×64 | да: room server, Wi-Fi и MQTT, бридж ESP-NOW, энергосбережение | да | BLE и Wi-Fi (TCP 5000) одновременно, USB | LoRa, Wi-Fi, BLE; два слота, автооткат |
-| Heltec WiFi LoRa 32 V3 | `firmware/models/heltec/v3` | ESP32-S3, SX1262 без FEM, flash 8 МБ | OLED 128×64 | да, как V4 | собирается, на плате не проверен | как V4 | как V4, слоты по 3,4 МБ |
-| Heltec Wireless Paper (V1.1.1, SSD1682) | `firmware/models/heltec/paper` | ESP32-S3, SX1262 без FEM, flash 8 МБ | e-paper 250×122 | да, как V3, без GPS | да | компаньон: BLE и Wi-Fi, USB (CP2102) | как V3; компаньон через подключение приложения проверен на плате |
-| Seeed XIAO ESP32-C6 + Waveshare Core2021-HF | `firmware/models/xiao-c6` | ESP32-C6, Semtech LR2021, flash 4 МБ | нет | да: room server, Wi-Fi и MQTT; батарею не меряет | да | BLE или Wi-Fi (не вместе; TCP пока ненадёжен), USB | через подключение приложения; два слота по 1,75 МБ, целый образ без сжатия |
-| LilyGo LoRa32 T3-S3 | `firmware/models/t3s3` | ESP32-S3 (S3FH4R2), SX1262 без FEM, flash 4 МБ, PSRAM 2 МБ | OLED 128×64 (SSD1306 на I2C 18/17; нет — работает без экрана) | да: room server, энергосбережение (лёгкий сон между пакетами), батарея; GPS нет | да, проверен с приложением MeshCore по BLE (сопряжение, контакты с эфира, заряд 4,14 В) | репитер: USB (консоль); компаньон: BLE и USB | как у XIAO: два слота по 1,75 МБ; образы в выпусках `t3s3-repeater`, `t3s3-companion` |
-| LilyGO T-Echo | `firmware/models/t-echo` | nRF52840, SX1262, QSPI-флешка | e-paper 200×200 | да: room server, GPS L76K, датчики на I2C; без Wi-Fi; BLE только для обновлений (`fw ble`); на плате не проверен | да, с GPS L76K | репитер: USB (консоль); компаньон: BLE и USB | репитер: LoRa (дельта) или BLE; компаньон: через подключение приложения; прежняя прошивка остаётся на QSPI, откат на неё; первая прошивка — UF2 |
-| nRF52840 Pro Micro («Faketec», upstream `promicro`) | `firmware/models/promicro` | nRF52840, SX1262 (HT-RA62, E22), только внутренняя flash | OLED 128×64 (SSD1306 на I2C 0x3C; нет — работает без экрана); динамик на выводе 9 (P1.06) | да: room server, датчики на I2C в телеметрии (INA219 и INA226 — солнечная панель), без Wi-Fi; BLE только для обновлений (`fw ble`) | да, до 350 контактов, датчики в телеметрии | репитер: USB (консоль); компаньон: BLE и USB | дельтой на месте с откатом (полный образ — UF2): репитер — по LoRa (подписанный релиз) или BLE; компаньон — от репитера по LoRa или через подключение приложения; первая прошивка — UF2 |
-| Heltec Mesh Node T114 | `firmware/models/t114` | nRF52840, SX1262, внутренняя flash | TFT 240×135 | да, как Pro Micro, с экраном и GPS | да, как Pro Micro, с экраном и GPS | как Pro Micro | дельтой на месте с откатом (полный образ — UF2); первая прошивка — UF2 (диск `HT-n5262`) |
-| Heltec Mesh Node T096 | `firmware/models/t096` | nRF52840, SX1262 + усилитель KCT8103L, внутренняя flash | TFT 160×80 (ST7735) | нет: только компаньон | да: BLE и USB, PIN на экране, GNSS UC6580 | BLE и USB | дельтой на месте с откатом (полный образ — UF2); первая прошивка — UF2 (диск `HT-n5262G`) |
+| Heltec WiFi LoRa 32 V4 (V4.2, V4.3) | `firmware/models/heltec/v4` | ESP32-S3, SX1262 + FEM (GC1109 / KCT8103L), 16 MB flash | OLED 128×64 | yes: room server, Wi-Fi and MQTT, ESP-NOW bridge, power saving | yes | BLE and Wi-Fi (TCP 5000) at the same time, USB | LoRa, Wi-Fi, BLE; two slots, automatic rollback |
+| Heltec WiFi LoRa 32 V3 | `firmware/models/heltec/v3` | ESP32-S3, SX1262 without FEM, 8 MB flash | OLED 128×64 | yes, as V4 | builds, not tested on the board | as V4 | as V4, slots of 3.4 MB |
+| Heltec Wireless Paper (V1.1.1, SSD1682) | `firmware/models/heltec/paper` | ESP32-S3, SX1262 without FEM, 8 MB flash | e-paper 250×122 | yes, as V3, without GPS | yes | companion: BLE and Wi-Fi, USB (CP2102) | as V3; the companion over the app connection is tested on the board |
+| Seeed XIAO ESP32-C6 + Waveshare Core2021-HF | `firmware/models/xiao-c6` | ESP32-C6, Semtech LR2021, 4 MB flash | none | yes: room server, Wi-Fi and MQTT; does not measure the battery | yes | BLE or Wi-Fi (not together; TCP is unreliable for now), USB | over the app connection; two slots of 1.75 MB, a whole image without compression |
+| LilyGo LoRa32 T3-S3 | `firmware/models/t3s3` | ESP32-S3 (S3FH4R2), SX1262 without FEM, 4 MB flash, 2 MB PSRAM | OLED 128×64 (SSD1306 on I2C 18/17; if absent, it works without a screen) | yes: room server, power saving (light sleep between packets), battery; no GPS | yes, tested with the MeshCore app over BLE (pairing, contacts from the air, charge 4.14 V) | repeater: USB (console); companion: BLE and USB | as the XIAO: two slots of 1.75 MB; images in releases `t3s3-repeater`, `t3s3-companion` |
+| LilyGO T-Echo | `firmware/models/t-echo` | nRF52840, SX1262, QSPI flash | e-paper 200×200 | yes: room server, GPS L76K, sensors on I2C; no Wi-Fi; BLE only for updates (`fw ble`); not tested on the board | yes, with GPS L76K | repeater: USB (console); companion: BLE and USB | repeater: LoRa (delta) or BLE; companion: over the app connection; the previous firmware stays on the QSPI, rollback to it; the first firmware is a UF2 |
+| nRF52840 Pro Micro ("Faketec", upstream `promicro`) | `firmware/models/promicro` | nRF52840, SX1262 (HT-RA62, E22), internal flash only | OLED 128×64 (SSD1306 on I2C 0x3C; if absent, it works without a screen); buzzer on pin 9 (P1.06) | yes: room server, sensors on I2C in telemetry (INA219 and INA226: a solar panel), no Wi-Fi; BLE only for updates (`fw ble`) | yes, up to 350 contacts, sensors in telemetry | repeater: USB (console); companion: BLE and USB | a delta in place with rollback (a full image is a UF2): the repeater over LoRa (a signed release) or BLE; the companion from a repeater over LoRa or over the app connection; the first firmware is a UF2 |
+| Heltec Mesh Node T114 | `firmware/models/t114` | nRF52840, SX1262, internal flash | TFT 240×135 | yes, as Pro Micro, with a screen and GPS | yes, as Pro Micro, with a screen and GPS | as Pro Micro | a delta in place with rollback (a full image is a UF2); the first firmware is a UF2 (drive `HT-n5262`) |
+| Heltec Mesh Node T096 | `firmware/models/t096` | nRF52840, SX1262 + KCT8103L amplifier, internal flash | TFT 160×80 (ST7735) | no: companion only | yes: BLE and USB, PIN on the screen, GNSS UC6580 | BLE and USB | a delta in place with rollback (a full image is a UF2); the first firmware is a UF2 (drive `HT-n5262G`) |
 
-В выпуске на GitHub у каждой сборки свой файл `<плата>-<роль>-<версия>-r<номер>.mcfw`
-(`heltec-v4-repeater`, `heltec-v3-companion`, `xiao-c6-repeater`, `t-echo-companion`…), у T-Echo,
-Pro Micro, T114 и T096 ещё `.uf2` для загрузчика по USB (для веб-флешеров есть ещё
+In a GitHub release every build has its own file `<board>-<role>-<version>-r<number>.mcfw`
+(`heltec-v4-repeater`, `heltec-v3-companion`, `xiao-c6-repeater`, `t-echo-companion`…); the T-Echo,
+Pro Micro, T114 and T096 also have a `.uf2` for the USB bootloader (for web flashers there is also
 `promicro-companion.zip`).
 
-## Возможности
+## Features
 
-- репитер: flood/direct, TRACE, ACK, multipart, дедупликация, лимиты хопов, детектор петель, бюджет эфира;
-- соседи, discover, логин админа/гостя, запросы статуса/телеметрии/соседей/ACL/владельца, CLI по эфиру;
-  перебор пароля замедлен: после 10 неверных паролей за 10 минут (от кого угодно) пароли до конца этих
-  10 минут не сравниваются; метки времени админов хранятся во флеше вместе с ACL, поэтому записанную
-  команду (например, `reboot`) нельзя повторить после перезагрузки;
-- **регионы / transport codes** (roadmap): `region put|def|load|save|allowf|denyf|default|home|list`;
-- **динамический coding rate** (roadmap): `set dyncr on` — для direct-пакетов к соседу CR выбирается
-  по SNR линка (4/5 на сильных, 4/8 на слабых); приёмникам ничего настраивать не нужно;
-- **обновление по LoRa**: образ передаётся админскими запросами с любого компаньона (`tools/ota-lora`);
-  обычно только **дельта** к работающей прошивке (bsdiff + zlib): ~20 КБ и 3 минуты вместо часа.
-  По LoRa ставится только подписанный выпуск, поэтому нужен закреплённый корневой ключ (`set fw.root`);
-  без него обновление возможно только по BLE, Wi-Fi или USB;
-- **обновление по Wi-Fi**: `fw wifi` (или `start ota`, как в upstream; можно и удалённо по LoRa) поднимает точку доступа
-  `MeshCore-OTA-<имя>` (WPA2, случайный пароль в ответе команды) со страницей загрузки `http://192.168.4.1/`;
-- **обновление по BLE**: `fw ble` (или `start ota ble`; тоже можно удалённо) включает BLE на 15 минут с одноразовым
-  PIN в ответе; ретрансляция и Wi-Fi/MQTT при этом работают (`tools/ota-app`);
-- два слота прошивки и автооткат: новая прошивка стартует «на пробу», и если трижды не дожила до
-  проверки (зависания ловит watchdog), нода возвращается на прежнюю; `fw rollback` — вернуться вручную;
-- **обновления сами по себе** (`fw.auto`): с сервера выпусков по Wi-Fi или от соседа по LoRa, на
-  репитере и компаньоне одними и теми же командами, где всё стоит — `fw`;
-- **Wi-Fi + MQTT-наблюдатель**, совместимый с MeshCoreTel: пакеты и статус
-  (`mqtt.packets`, `mqtt.tx`, `mqtt.raw`) в `meshcore/<IATA>/<ключ>/…` на meshcoretel.ru (TCP), ommesh и
-  LetsMesh EU/US (MQTT поверх WebSocket и TLS 1.3 с проверкой цепочки сертификатов, вход по JWT,
-  подписанному ключом ноды); время по SNTP;
-- **время по сети** (расширение этой прошивки): нода без интернета, GPS и телефона берёт время у
-  nw.ommesh.ru, подписанное его ключом, — по маякам шлюзов и по запросу с nonce (раздел «Время по
-  сети»); по умолчанию только слушает;
-- **room server** и **несколько виртуальных нод на одном устройстве** (roadmap): `set room on` +
-  перезагрузка — рядом с репитером на том же радио поднимается комната со своим ключом, паролями и
-  ACL (посты, рассылка участникам с подтверждением, keep-alive, как upstream `simple_room_server`);
-  её CLI доступен по эфиру админу комнаты и в консоли как `room <команда>` (`room.post <текст>`);
-  радио, часы и регионы общие с репитером;
-- **энергосбережение** (`powersaving on`, как upstream на ESP32): между пакетами чип уходит в light
-  sleep до ближайшего таймера (не больше 20 с), радио продолжает приём и будит его пакетом. Не спит
-  первые 2 минуты после загрузки, кнопки PRG или команды в консоли, при Wi-Fi, открытом BLE-окне,
-  идущем обновлении, пакетах в очереди и подключённом USB-хосте; `powersaving stats` — сколько спал;
-- **бридж** (upstream `bridge.*`, ESP-NOW; по умолчанию выключен): репитеры на ESP32 пересылают друг
-  другу пакеты по ESP-NOW, совместимо с бриджами upstream (тот же формат кадра, секрет по умолчанию
-  `LVSITANOS`). Пакет уходит в бридж один раз и не возвращается обратно; пришедший обрабатывается как
-  услышанный по LoRa через `bridge.delay` мс. `set bridge.enabled on` (с перезагрузкой),
-  `bridge.source tx|rx` (переданные или принятые пакеты), `bridge.channel` (канал Wi-Fi 1–14; при
-  подключённом Wi-Fi — канал роутера), `bridge.secret`, `get bridge.type`. Пока бридж включён, нет
-  энергосбережения и Wi-Fi-обновления через точку доступа (`fw ble` работает);
-- **датчики на I2C** в телеметрии (CayenneLPP, каждый на своём канале): на Pro Micro встроены
-  INA219, INA226 (ток и напряжение солнечной панели), BME280 и BMP280, а линейные регистровые
-  доставляются текстом без пересборки (`sensor add`, см. «Датчики»);
-- watchdog, часы переживают перезагрузки и пропадание питания, страницы на OLED (см. ниже),
-  динамик на Pro Micro (по умолчанию выключен, `set buzzer on`), CAD перед передачей, сброс AGC, батарея в телеметрии;
-- **компаньон** (`companion`, отдельная прошивка): порт upstream `companion_radio`, протокол приложения
-  v14 целиком (контакты, личные сообщения с подтверждением, каналы, вход на репитеры и комнаты, статус,
-  телеметрия, CLI, трассировка, поиск пути, экспорт/импорт контактов, подпись, очередь сообщений).
-  Подключение: BLE (Nordic UART; PIN задаётся из приложения или `set pin`, без него — случайный на
-  экране или 123456 на платах без экрана; привязки сохраняются; после трёх неудачных сопряжений подряд
-  следующее ждёт минуту, затем вдвое дольше, до часа, а сопряжённые телефоны подключаются без ожидания),
-  USB-serial и TCP-порт 5000 при настроенном Wi-Fi (`set wifi.ssid`, `set wifi.pwd`). На Heltec V4
-  (ESP32-S3) BLE и Wi-Fi работают одновременно; на XIAO C6 Wi-Fi заменяет BLE (в esp-radio для C6
-  совместная работа радио пока не доделана), и TCP там пока ненадёжен: первый ответ на новом
-  соединении часто теряется (Wi-Fi C6 в esp-radio 1.0.0-beta.1). Ответы уходят в тот канал,
-  откуда пришёл запрос, уведомления — во все.
-  **Ручной путь туда и обратно** (`set rtpath on`, по умолчанию выключено; пункт roadmap upstream
-  «round-trip manual path»): когда приложение задаёт путь к контакту вручную, компаньон перед первым
-  прямым пакетом отправляет контакту этот путь в обратном порядке обычным пакетом PATH, и ответы с
-  подтверждениями сразу идут обратно напрямую, а не flood. Без этого upstream узнаёт обратный путь
-  только после первого подтверждения, пришедшего flood. Узлы на upstream такой PATH понимают; вход на
-  репитер исключение (путь от незнакомого клиента он не берёт), путь уходит с первым запросом после входа.
-  Свои ключ, контакты и настройки — в отдельном разделе `companion`, данные репитера не трогаются.
-  Обновляется через то же подключение (BLE, USB или TCP), см. ниже.
-  На T-Echo GPS (L76K) включается с устройства или из приложения (настройка `gps`, по умолчанию
-  выключен, как в upstream); пока он включён, позиция узла берётся с него (advert, телеметрия), а
-  часы раз в 30 минут сверяются по спутникам;
-- **интерфейс на устройстве** (`firmware/ui`, общий для всех плат, на русском): страницы роли и одна
-  кнопка, как в upstream (нажатие — дальше, двойное — назад, удержание — действие на странице).
-  Раскладка своя у класса экрана, а не у платы: квадратный e-paper 200×200 (T-Echo), широкий
-  e-paper 250×122 (Wireless Paper) и OLED 128×64 (Heltec). В верхней строке на всех страницах — заголовок, напряжение батареи (в вольтах: процент
-  заряда без типа аккумулятора не вычислить) и Bluetooth. Компаньон: новые сообщения, сообщения, кто рядом, радио, Bluetooth (выключается с
-  устройства), GPS, обновление (что с ним и удержание — проверить или поставить), advert, выключение;
-  на Heltec без страниц Bluetooth и выключения. Удержание на главной странице выключает и
-  компаньон, и репитер (как кнопка репитера в upstream); включает снова та же кнопка. Репитер: паспорт
-  (имя, ID как в путях, пресет) и здоровье, соседи с SNR, трафик, радио, питание и сон, сеть (Wi-Fi,
-  MQTT), прошивка (что с обновлением; удержание открывает окно обновления по BLE, PIN на экране),
-  advert по всей сети.
-  OLED гаснет через минуту, и нажатие на тёмный экран только будит его; e-paper не гаснет и
-  перерисовывается редко. Режим экрана настраивается (`set screen auto|manual|off`, переменная `screen`
-  в приложении): `auto` (по умолчанию) будит экран на новые сообщения, `manual` — только по кнопке
-  (и при показе PIN), `off` держит экран выключенным (кроме показа BLE PIN при сопряжении); управляемые
-  светодиоды отключаются через `set led off` (переменная `led:0`). `cargo run -p ui-preview` рисует все страницы во всех классах в
-  `target/ui-preview/` и проверяет, что текст не вылезает за экран и не налезает на соседний.
+- repeater: flood/direct, TRACE, ACK, multipart, deduplication, hop limits, loop detector, airtime budget;
+- neighbors, discover, admin/guest login, status/telemetry/neighbors/ACL/owner requests, CLI over the air;
+  password guessing is slowed down: after 10 wrong passwords in 10 minutes (from anyone), passwords are not
+  compared until those 10 minutes end; the admins' timestamps are kept in flash with the ACL, so a recorded
+  command (for example, `reboot`) cannot be replayed after a reboot;
+- **regions / transport codes** (roadmap): `region put|def|load|save|allowf|denyf|default|home|list`;
+- **dynamic coding rate** (roadmap): `set dyncr on`: for direct packets to a neighbor the CR is chosen
+  by the link's SNR (4/5 on strong ones, 4/8 on weak ones); receivers need no configuration;
+- **update over LoRa**: the image is sent as admin requests from any companion (`tools/ota-lora`);
+  usually only a **delta** against the running firmware (bsdiff + zlib): ~20 KB and 3 minutes instead of an hour.
+  Only a signed release is installed over LoRa, so a pinned root key is needed (`set fw.root`);
+  without it an update is possible only over BLE, Wi-Fi or USB;
+- **update over Wi-Fi**: `fw wifi` (or `start ota`, as in upstream; also possible remotely over LoRa) brings up the access point
+  `MeshCore-OTA-<name>` (WPA2, a random password in the command's reply) with the upload page `http://192.168.4.1/`;
+- **update over BLE**: `fw ble` (or `start ota ble`; also possible remotely) turns BLE on for 15 minutes with a one-time
+  PIN in the reply; relaying and Wi-Fi/MQTT keep working meanwhile (`tools/ota-app`);
+- two firmware slots and automatic rollback: new firmware starts "on trial", and if it fails three times to live until
+  the check (hangs are caught by the watchdog), the node returns to the previous one; `fw rollback` returns by hand;
+- **automatic updates** (`fw.auto`): from the release server over Wi-Fi or from a neighbor over LoRa, on
+  the repeater and the companion with the same commands; `fw` shows where things stand;
+- **Wi-Fi + MQTT observer**, compatible with MeshCoreTel: packets and status
+  (`mqtt.packets`, `mqtt.tx`, `mqtt.raw`) to `meshcore/<IATA>/<key>/…` on meshcoretel.ru (TCP), ommesh and
+  LetsMesh EU/US (MQTT over WebSocket and TLS 1.3 with certificate chain verification, login by a JWT
+  signed with the node's key); time over SNTP;
+- **network time** (an extension of this firmware): a node without internet, GPS or a phone takes the time from
+  nw.ommesh.ru, signed with its key, from the gateways' beacons and on request with a nonce (section "Network
+  time"); by default it only listens;
+- **room server** and **several virtual nodes on one device** (roadmap): `set room on` +
+  reboot: next to the repeater, on the same radio, a room comes up with its own key, passwords and
+  ACL (posts, delivery to members with acknowledgment, keep-alive, as upstream `simple_room_server`);
+  its CLI is available over the air to the room's admin and in the console as `room <command>` (`room.post <text>`);
+  the radio, the clock and the regions are shared with the repeater;
+- **power saving** (`powersaving on`, as upstream on ESP32): between packets the chip goes into light
+  sleep until the nearest timer (no more than 20 s), the radio keeps receiving and wakes it with a packet. It does not sleep
+  for the first 2 minutes after boot, a press of the PRG button or a console command, with Wi-Fi on, an open BLE window,
+  an update in progress, packets in the queue or a USB host connected; `powersaving stats` shows how long it slept;
+- **bridge** (upstream `bridge.*`, ESP-NOW; off by default): repeaters on ESP32 forward packets to each
+  other over ESP-NOW, compatible with upstream bridges (the same frame format, the default secret
+  `LVSITANOS`). A packet goes into the bridge once and does not come back; one that arrives is handled as
+  heard over LoRa after `bridge.delay` ms. `set bridge.enabled on` (with a reboot),
+  `bridge.source tx|rx` (transmitted or received packets), `bridge.channel` (Wi-Fi channel 1–14; with
+  Wi-Fi connected, the router's channel), `bridge.secret`, `get bridge.type`. While the bridge is on, there is no
+  power saving and no Wi-Fi update through the access point (`fw ble` works);
+- **sensors on I2C** in telemetry (CayenneLPP, each on its own channel): the Pro Micro has built in
+  INA219, INA226 (current and voltage of a solar panel), BME280 and BMP280, and linear register-based ones
+  are delivered as text without a rebuild (`sensor add`, see "Sensors");
+- watchdog, the clock survives reboots and power loss, pages on the OLED (see below),
+  a buzzer on the Pro Micro (off by default, `set buzzer on`), CAD before transmitting, AGC reset, battery in telemetry;
+- **companion** (`companion`, a separate firmware): a port of upstream `companion_radio`, the whole app protocol
+  v14 (contacts, direct messages with acknowledgment, channels, login to repeaters and rooms, status,
+  telemetry, CLI, tracing, path discovery, contact export/import, signing, message queue).
+  Connection: BLE (Nordic UART; the PIN is set from the app or with `set pin`, without it a random one on
+  the screen or 123456 on boards without a screen; bonds are saved; after three failed pairings in a row
+  the next one waits a minute, then twice as long, up to an hour, while paired phones connect without waiting),
+  USB serial and TCP port 5000 when Wi-Fi is configured (`set wifi.ssid`, `set wifi.pwd`). On the Heltec V4
+  (ESP32-S3) BLE and Wi-Fi work at the same time; on the XIAO C6 Wi-Fi replaces BLE (in esp-radio for the C6
+  radio coexistence is not finished yet), and TCP is unreliable there for now: the first reply on a new
+  connection is often lost (the C6's Wi-Fi in esp-radio 1.0.0-beta.1). Replies go to the channel
+  the request came from, notifications to all of them.
+  **Manual round-trip path** (`set rtpath on`, off by default; the upstream roadmap item
+  "round-trip manual path"): when the app sets the path to a contact by hand, the companion, before the first
+  direct packet, sends the contact this path in reverse order as an ordinary PATH packet, and replies and
+  acknowledgments come straight back direct, not flood. Without this, upstream learns the return path
+  only after the first acknowledgment that came by flood. Nodes on upstream understand such a PATH; login to a
+  repeater is an exception (it does not take a path from an unknown client), the path goes with the first request after login.
+  Its own key, contacts and settings are in a separate `companion` partition; the repeater's data is not touched.
+  It is updated over the same connection (BLE, USB or TCP), see below.
+  On the T-Echo the GPS (L76K) is turned on from the device or from the app (the `gps` setting, off by
+  default, as in upstream); while it is on, the node's position is taken from it (advert, telemetry), and
+  the clock is checked against the satellites every 30 minutes;
+- **on-device interface** (`firmware/ui`, shared by all boards, in Russian): the role's pages and one
+  button, as in upstream (a press is next, a double press is back, a hold is the page's action).
+  A layout belongs to a screen class, not to a board: the square e-paper 200×200 (T-Echo), the wide
+  e-paper 250×122 (Wireless Paper) and the OLED 128×64 (Heltec). The top line of every page has the title, the battery voltage (in volts: the charge
+  percentage cannot be worked out without the battery type) and Bluetooth. Companion: new messages, messages, who is nearby, radio, Bluetooth (turned off from
+  the device), GPS, update (where it stands, and a hold checks or installs), advert, power off;
+  on the Heltec without the Bluetooth and power-off pages. A hold on the main page powers off both
+  the companion and the repeater (as the repeater's button in upstream); the same button turns it on again. Repeater: identity
+  (name, ID as in paths, preset) and health, neighbors with SNR, traffic, radio, power and sleep, network (Wi-Fi,
+  MQTT), firmware (where the update stands; a hold opens the BLE update window, PIN on the screen),
+  advert to the whole network.
+  The OLED goes dark after a minute, and a press on a dark screen only wakes it; the e-paper does not go dark and
+  is redrawn rarely. The screen mode is configurable (`set screen auto|manual|off`, the `screen` variable
+  in the app): `auto` (the default) wakes the screen on new messages, `manual` only on the button
+  (and when a PIN is shown), `off` keeps the screen off (except to show the BLE PIN during pairing); the controllable
+  LEDs are turned off with `set led off` (the variable `led:0`). `cargo run -p ui-preview` draws all pages in all classes into
+  `target/ui-preview/` and checks that no text runs off the screen or onto its neighbor.
 
-## Структура
+## Structure
 
 ```
-crates/meshcore/        no_std-ядро протокола, без железа, тестируется на ПК
-  packet.rs crypto.rs   формат пакета; AES-128-ECB + HMAC-SHA256 (2 байта MAC)
-  identity.rs           Ed25519 (формат ключей orlp/ed25519), ECDH через X25519
-  mesh.rs               порт Dispatcher + Mesh
-  repeater.rs           порт simple_repeater + CommonCLI
-  repeater/room.rs      порт simple_room_server (режим той же ноды)
-  companion.rs          порт companion_radio + BaseChatMesh: контакты, каналы, кадры приложения
-  region.rs             регионы и transport codes
-  ota.rs                сессия обновления (куски в любом порядке, zlib, дельта, проверка SHA-256 и образа ESP)
-  uplink.rs             JSON/топики MeshCoreTel, JWT, кодек MQTT 3.1.1, кадры WebSocket
-  radio.rs prefs.rs     параметры LoRa и время в эфире; настройки узла
-firmware/common/        ESP32 (esp-hal 1.2, ESP32-S3 и ESP32-C6): прерывание радио, разделы flash,
-                        слоты и откат, watchdog, Wi-Fi и SNTP, BLE (firmware/ble; с фичей `ble-trouble` —
-                        прежний trouble-host 0.7), USB-JTAG
-firmware/ble/           BLE-хост для ESP32: один телефон, Nordic UART, пейринг LE Secure Connections
-                        по passkey, бонды; принимает и отдаёт HCI-пакеты, без ввода-вывода
-firmware/fw-core/       общее для любых чипов (embassy, embedded-hal, embedded-storage)
-  radio.rs              интерфейс LoRa-трансивера
-  sx1262.rs lr2021.rs   драйверы SX1262 и LR2021
-  storage.rs            хранилище во flash (+ кольцевой журнал контактов)
-  companion.rs          основной цикл компаньона: платформа (`Platform`) и плата (`Board`) снаружи
-  frames.rs links.rs    кадры приложения между транспортами и циклом; TCP-сервер
-firmware/ui/            интерфейс на устройстве: модель страниц по ролям, кнопка -> намерения, раскладки
-                        по классам экранов (embedded-graphics, шрифты U8g2), когда перерисовывать
-firmware/vendor/        пропатченные копии trouble-host и embassy-nrf (что и зачем — vendor/README.md)
-firmware/models/        платы, у каждой свой крейт: прошивки, разметка flash, тулчейн
-  heltec/               Heltec V3 и V4: один workspace, общие Cargo.lock и target
-    shared/             общее у V3 и V4: репитер и компаньон вокруг платы, OLED, батарея, GPS,
-                        консоль; чем платы различаются, спрашивает через трейт `Variant`
-    v4/                 V4: FEM GC1109/KCT8103L (V4.2/V4.3), консоль на USB чипа, flash 16 МБ;
-                        образы heltec-v4-repeater, heltec-v4-companion
-    v3/                 V3: без FEM, консоль на UART0 (CP2102), flash 8 МБ;
-                        образы heltec-v3-repeater, heltec-v3-companion
-    paper/              Wireless Paper: V3 с e-paper 250×122 вместо OLED и своими выводами;
-                        образы heltec-paper-repeater, heltec-paper-companion
-  xiao-c6/              XIAO ESP32-C6 + LR2021 (Waveshare Core2021-HF): компаньон и репитер
-                        (`repeater`, на общем `repeater_app`; в выпуски пока не входит)
-  t3s3/                 LilyGo LoRa32 T3-S3 (ESP32-S3, SX1262 без FEM, flash 4 МБ): компаньон и
-                        репитер; консоль на USB чипа, OLED 128×64 по I2C, батарея на GPIO1,
-                        разметка как у XIAO — образы t3s3-repeater, t3s3-companion
-  t-echo/               LilyGO T-Echo (nRF52840, embassy-nrf): компаньон и репитер; BLE на Nordic SDC
-                        (meshcore-ble), хранилище на QSPI-флешке, экран e-paper;
-    installer/          установщик обновления (меняет местами образ на QSPI и прошивку во внутренней flash)
-  promicro/             nRF52840 Pro Micro + SX1262 (embassy-nrf): репитер и компаньон; консоль на USB,
-                        настройки во внутренней flash (0xDA000..0xEA000); датчики на I2C
-                        (SDA P1.04, SCL P0.11) в телеметрии (INA219/BME280/BMP280 и текстовые дескрипторы, см. «Датчики»);
-                        компаньон: BLE на SoftDevice S140 загрузчика, данные в 0x8F000..0xD1000;
-                        общая часть nRF52840 (repeater_app, companion_app, BLE, консоль, flash,
-                        обновления на месте — ota.rs)
-    installer/          установщик обновления (пишет новую прошивку поверх старой по плану; обмен
-                        местами — для отката к прошивке до 0.9.0-dev.4)
-  t114/                 Heltec Mesh Node T114: библиотека promicro со своей платой — пины
-                        (src/board.rs), экран ST7789 (tft.rs, screen.rs), GPS (gps.rs)
-  t096/                 Heltec Mesh Node T096 (только компаньон): библиотека promicro со своей
-                        платой — пины и усилитель KCT8103L (board.rs), ST7735 160×80 (tft.rs),
-                        GNSS UC6580 (gps.rs); разметка flash — ../promicro/ota_layout.rs
-tools/uf2/              ELF -> UF2 и прошивка платы с UF2-загрузчиком (T-Echo, Pro Micro, T114,
+crates/meshcore/        no_std protocol core, no hardware, tested on a PC
+  packet.rs crypto.rs   packet format; AES-128-ECB + HMAC-SHA256 (2 bytes of MAC)
+  identity.rs           Ed25519 (orlp/ed25519 key format), ECDH through X25519
+  mesh.rs               port of Dispatcher + Mesh
+  repeater.rs           port of simple_repeater + CommonCLI
+  repeater/room.rs      port of simple_room_server (a mode of the same node)
+  companion.rs          port of companion_radio + BaseChatMesh: contacts, channels, app frames
+  region.rs             regions and transport codes
+  ota.rs                update session (chunks in any order, zlib, delta, check of SHA-256 and of the ESP image)
+  uplink.rs             MeshCoreTel JSON/topics, JWT, MQTT 3.1.1 codec, WebSocket frames
+  radio.rs prefs.rs     LoRa parameters and time on air; node settings
+firmware/common/        ESP32 (esp-hal 1.2, ESP32-S3 and ESP32-C6): radio interrupt, flash partitions,
+                        slots and rollback, watchdog, Wi-Fi and SNTP, BLE (firmware/ble; with the `ble-trouble` feature,
+                        the former trouble-host 0.7), USB-JTAG
+firmware/ble/           BLE host for ESP32: one phone, Nordic UART, LE Secure Connections pairing
+                        by passkey, bonds; takes and gives HCI packets, no input/output
+firmware/fw-core/       shared by any chip (embassy, embedded-hal, embedded-storage)
+  radio.rs              LoRa transceiver interface
+  sx1262.rs lr2021.rs   SX1262 and LR2021 drivers
+  storage.rs            storage in flash (+ a ring journal of contacts)
+  companion.rs          the companion's main loop: the platform (`Platform`) and the board (`Board`) are outside
+  frames.rs links.rs    app frames between the transports and the loop; TCP server
+firmware/ui/            on-device interface: page model by role, button -> intents, layouts
+                        by screen class (embedded-graphics, U8g2 fonts), when to redraw
+firmware/vendor/        patched copies of trouble-host and embassy-nrf (what and why: vendor/README.md)
+firmware/models/        boards, each with its own crate: firmware, flash layout, toolchain
+  heltec/               Heltec V3 and V4: one workspace, shared Cargo.lock and target
+    shared/             common to V3 and V4: the repeater and the companion around the board, OLED, battery, GPS,
+                        console; asks what differs between the boards through the `Variant` trait
+    v4/                 V4: FEM GC1109/KCT8103L (V4.2/V4.3), console on the chip's USB, 16 MB flash;
+                        images heltec-v4-repeater, heltec-v4-companion
+    v3/                 V3: no FEM, console on UART0 (CP2102), 8 MB flash;
+                        images heltec-v3-repeater, heltec-v3-companion
+    paper/              Wireless Paper: a V3 with e-paper 250×122 instead of the OLED and its own pins;
+                        images heltec-paper-repeater, heltec-paper-companion
+  xiao-c6/              XIAO ESP32-C6 + LR2021 (Waveshare Core2021-HF): companion and repeater
+                        (`repeater`, on the shared `repeater_app`; not in releases yet)
+  t3s3/                 LilyGo LoRa32 T3-S3 (ESP32-S3, SX1262 without FEM, 4 MB flash): companion and
+                        repeater; console on the chip's USB, OLED 128×64 over I2C, battery on GPIO1,
+                        layout as the XIAO's; images t3s3-repeater, t3s3-companion
+  t-echo/               LilyGO T-Echo (nRF52840, embassy-nrf): companion and repeater; BLE on the Nordic SDC
+                        (meshcore-ble), storage on the QSPI flash, e-paper screen;
+    installer/          update installer (swaps the image on the QSPI and the firmware in internal flash)
+  promicro/             nRF52840 Pro Micro + SX1262 (embassy-nrf): repeater and companion; console on USB,
+                        settings in internal flash (0xDA000..0xEA000); sensors on I2C
+                        (SDA P1.04, SCL P0.11) in telemetry (INA219/BME280/BMP280 and text descriptors, see "Sensors");
+                        companion: BLE on the bootloader's SoftDevice S140, data in 0x8F000..0xD1000;
+                        the shared nRF52840 part (repeater_app, companion_app, BLE, console, flash,
+                        updates in place: ota.rs)
+    installer/          update installer (writes the new firmware over the old one by a plan; the
+                        swap is for rollback to firmware before 0.9.0-dev.4)
+  t114/                 Heltec Mesh Node T114: the promicro library with its own board: pins
+                        (src/board.rs), ST7789 screen (tft.rs, screen.rs), GPS (gps.rs)
+  t096/                 Heltec Mesh Node T096 (companion only): the promicro library with its own
+                        board: pins and the KCT8103L amplifier (board.rs), ST7735 160×80 (tft.rs),
+                        GNSS UC6580 (gps.rs); flash layout: ../promicro/ota_layout.rs
+tools/uf2/              ELF -> UF2 and flashing a board with a UF2 bootloader (T-Echo, Pro Micro, T114,
                         T096)
-tools/provision/        образ раздела настроек (перенос ключа и конфигурации с другой прошивки)
-tools/ota-lora/         обновление репитера по LoRa через компаньон (Python, библиотека meshcore)
-tools/ota-app/          обновление по подключению приложения: BLE, USB или TCP; build.py собирает из него
-                        программу ota-app выпуска (Windows, macOS, Linux)
-tools/ota-delta/        дельта-патч для обновления по LoRa (bsdiff)
-tools/companion-sim/    сеть на ПК: компаньоны по TCP + репитер; interop.py гоняет её официальной
-                        Python-библиотекой meshcore (meshcore-cli тоже подключается)
-tools/ui-preview/       все страницы интерфейса во всех классах экранов в PNG + проверка раскладок
+tools/provision/        image of the settings partition (moving the key and configuration from other firmware)
+tools/ota-lora/         repeater update over LoRa through a companion (Python, the meshcore library)
+tools/ota-app/          update over the app connection: BLE, USB or TCP; build.py builds from it
+                        the release's ota-app program (Windows, macOS, Linux)
+tools/ota-delta/        delta patch for an update over LoRa (bsdiff)
+tools/companion-sim/    a network on a PC: companions over TCP + a repeater; interop.py drives it with the official
+                        meshcore Python library (meshcore-cli connects too)
+tools/ui-preview/       all interface pages in all screen classes as PNG + a check of the layouts
 ```
 
-## Сборка и прошивка по USB
+## Building and flashing over USB
 
 ```powershell
-espup install --targets esp32s3      # один раз (на Windows ARM64 — x64-версия под эмуляцией)
-. $HOME\export-esp.ps1               # в каждой новой консоли
+espup install --targets esp32s3      # once (on Windows ARM64, the x64 version under emulation)
+. $HOME\export-esp.ps1               # in every new console
 cd firmware\models\heltec
-cargo build --release                # все четыре образа, V3 и V4
+cargo build --release                # all four images, V3 and V4
 espflash flash --partition-table v4\partitions.csv --erase-parts otadata target\xtensa-esp32s3-none-elf\release\heltec-v4-repeater
-# или компаньон:
+# or the companion:
 espflash flash --partition-table v4\partitions.csv --erase-parts otadata target\xtensa-esp32s3-none-elf\release\heltec-v4-companion
 ```
 
-Свежий `target` под xtensa на Windows: sccache из `~/.cargo/config.toml` не переваривает командную
-строку, которую esp-hal отдаёт rustc (около 45 КБ при пределе Windows в 32767), и падает на
-`esp-sync`. Такую сборку вести с `--config 'build.rustc-wrapper=""'`; из кэша всё собирается и с
-sccache.
+A fresh `target` for xtensa on Windows: sccache from `~/.cargo/config.toml` cannot digest the command
+line that esp-hal hands to rustc (about 45 KB against the Windows limit of 32767) and fails on
+`esp-sync`. Run such a build with `--config 'build.rustc-wrapper=""'`; from the cache everything builds with
+sccache too.
 
-Одну плату собирает `cargo build --release -p heltec-v4` (или `-p heltec-v3`), а
-`cargo run --release --bin heltec-v4-repeater`, запущенный из `v4\` (или `v3\`), сразу прошивает с
-разметкой этой платы.
+`cargo build --release -p heltec-v4` (or `-p heltec-v3`) builds one board, and
+`cargo run --release --bin heltec-v4-repeater`, started from `v4\` (or `v3\`), flashes at once with
+that board's layout.
 
-Heltec V3: FEM нет, флеш 8 МБ (своя разметка `v3\partitions.csv`, те же разделы, слоты по 3,4 МБ), консоль на UART0 через CP2102 (на Windows нужен
-драйвер Silicon Labs CP210x), мощность новой ноды по умолчанию 22 dBm. Прошивка upstream на V3
-размечена иначе, поэтому при первой прошивке флеш стирается целиком (сначала снять дамп
+Heltec V3: no FEM, 8 MB flash (its own layout `v3\partitions.csv`, the same partitions, slots of 3.4 MB), console on UART0 through the CP2102 (Windows needs
+the Silicon Labs CP210x driver), a new node's default power is 22 dBm. Upstream firmware on the V3
+is laid out differently, so on the first flashing the flash is erased whole (take a dump first with
 `espflash read-flash 0 0x800000`):
 
 ```powershell
-espflash erase-flash                 # только в первый раз
+espflash erase-flash                 # the first time only
 espflash flash --flash-size 8mb --partition-table v3\partitions.csv --erase-parts otadata target\xtensa-esp32s3-none-elf\release\heltec-v3-repeater
 ```
 
-Образ для обновления по воздуху — тоже с `--flash-size 8mb --partition-table v3\partitions.csv`.
+The image for an over-the-air update is also made with `--flash-size 8mb --partition-table v3\partitions.csv`.
 
-XIAO ESP32-C6 + LR2021 (обычный stable-тулчейн, `rustup target add riscv32imac-unknown-none-elf`):
+XIAO ESP32-C6 + LR2021 (the ordinary stable toolchain, `rustup target add riscv32imac-unknown-none-elf`):
 
 ```powershell
 cd firmware\models\xiao-c6
@@ -228,41 +231,41 @@ cargo build --release
 espflash flash --erase-parts otadata,meshcore,companion target\riscv32imac-unknown-none-elf\release\companion
 ```
 
-Репитер — тот же `cargo build --release`, прошивается файл `release\repeater`. В выпусках его нет, поэтому
-сам он не обновляется: новая версия — своей сборкой (по USB, Wi-Fi или BLE, как у компаньона).
+The repeater is the same `cargo build --release`; the file to flash is `release\repeater`. It is not in the releases, so
+it does not update by itself: a new version comes from your own build (over USB, Wi-Fi or BLE, as the companion's).
 
-Подключение модуля (вывод XIAO -> GPIO): CLK D8 -> 19, MISO D9 -> 20, MOSI D10 -> 18, CS D3 -> 21,
+Module wiring (XIAO pin -> GPIO): CLK D8 -> 19, MISO D9 -> 20, MOSI D10 -> 18, CS D3 -> 21,
 DIO11 (IRQ) D1 -> 1, RESET D2 -> 2, BUSY D0 -> 0.
 
-LilyGo LoRa32 T3-S3 (тот же тулчейн, что у Heltec; ESP32-S3FH4R2 — 4 МБ flash и 2 МБ PSRAM):
+LilyGo LoRa32 T3-S3 (the same toolchain as the Heltec; ESP32-S3FH4R2 has 4 MB flash and 2 MB PSRAM):
 
 ```powershell
 cd firmware\models\t3s3
 cargo build --release
-espflash erase-flash                 # разметка не та, что у upstream: в первый раз — целиком
+espflash erase-flash                 # the layout differs from upstream's: the first time, erase it whole
 espflash flash --partition-table partitions.csv target\xtensa-esp32s3-none-elf\release\repeater
 ```
 
-Оба образа — `repeater` и `companion`. Разметка на 4 МБ повторяет XIAO (два слота по 1,75 МБ,
-`partitions.csv` в крейте). Пины по upstream `variants/lilygo_t3s3`: SX1262 на SPI2 — SCK 5, MOSI 6,
-MISO 3, NSS 7, RESET 8, BUSY 34, DIO1 33 (DIO2 — RF-переключатель, DIO3 — TCXO 1,8 В); TX LED 37
-(горит по высокому), кнопка 0, батарея — делитель 100k/100k на GPIO1 (×2, как у upstream). Экран —
-OLED 128×64 на SSD1306 (I2C: SDA 18, SCL 17, RST 21): прошивка сама находит его на шине и без него
-работает без экрана; страницы, как у Heltec. GPS и бриджа ESP-NOW нет.
+Both images: `repeater` and `companion`. The 4 MB layout repeats the XIAO's (two slots of 1.75 MB,
+`partitions.csv` in the crate). Pins follow upstream `variants/lilygo_t3s3`: SX1262 on SPI2 with SCK 5, MOSI 6,
+MISO 3, NSS 7, RESET 8, BUSY 34, DIO1 33 (DIO2 is the RF switch, DIO3 the 1.8 V TCXO); TX LED 37
+(active high), button 0, battery through a 100k/100k divider on GPIO1 (×2, as upstream). The screen is
+an OLED 128×64 on SSD1306 (I2C: SDA 18, SCL 17, RST 21): the firmware finds it on the bus itself and without it
+works without a screen; pages as the Heltec's. No GPS and no ESP-NOW bridge.
 
-Энергосбережение — как у Heltec V4: `powersaving on` (по умолчанию выключено), между пакетами чип
-уходит в лёгкий сон, будят его IRQ радио и кнопка; пока висит USB-хост, сон не включается — консоль
-должна отвечать. `powersaving stats` показывает, сколько нода проспала.
+Power saving is as on the Heltec V4: `powersaving on` (off by default), between packets the chip
+goes into light sleep, the radio's IRQ and the button wake it; while a USB host is attached, sleep does not start: the console
+has to answer. `powersaving stats` shows how long the node has slept.
 
-Образы этой платы собираются в выпусках (job `t3s3`), так что нода обновляется по воздуху как
-остальные: `fw install` из выпуска, дельтой от соседа или через приложение. Локальная сборка
-корневого ключа не знает — перед первым обновлением `set fw.root <отпечаток из описания выпуска>`.
+This board's images are built in the releases (job `t3s3`), so the node updates over the air like
+the others: `fw install` from a release, a delta from a neighbor, or through the app. A local build
+does not know the root key: before the first update, `set fw.root <fingerprint from the release notes>`.
 
-Проверено на живой ноде 2026-11-17: `ver` отвечает `v1.18.0-rs`, `get radio` — `868.731,62.5,7,7`
-после `set radio`, `advert` уходит (SX1262 правда передаёт на этих пинах).
+Tested on a live node 2026-11-17: `ver` answers `v1.18.0-rs`, `get radio` gives `868.731,62.5,7,7`
+after `set radio`, `advert` goes out (the SX1262 really transmits on these pins).
 
-LilyGO T-Echo (`rustup target add thumbv7em-none-eabihf`; для привязок к Nordic SDC нужен LLVM под
-архитектуру ПК, `LIBCLANG_PATH` — его каталог `bin`):
+LilyGO T-Echo (`rustup target add thumbv7em-none-eabihf`; the bindings to the Nordic SDC need LLVM for
+the PC's architecture, `LIBCLANG_PATH` is its `bin` directory):
 
 ```powershell
 cd firmware\models\t-echo
@@ -270,32 +273,32 @@ $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
 cargo build --release
 python ..\..\..\tools\uf2\elf2uf2.py target\thumbv7em-none-eabihf\release\companion companion.uf2 --bin companion.bin
 python ..\..\..\tools\uf2\flash_uf2.py companion.uf2
-python ..\..\..\tools\ota-lora\meshcore_ota.py --register --images images companion.bin   # база для дельт
+python ..\..\..\tools\ota-lora\meshcore_ota.py --register --images images companion.bin   # base for deltas
 ```
 
-Репитер — `repeater` вместо `companion` (`repeater.uf2`): консоль на USB, как у Pro Micro;
-страницы репитера на e-paper (кнопка: нажатие — дальше, двойное — назад, удержание — действие,
-на главной — выключить); GPS (`gps on`); датчики на I2C (SDA P0.26, SCL P0.27, у upstream там
-BME280); окно обновления по BLE (`fw ble`) — на том же Nordic SDC, что BLE компаньона. Раскладка
-QSPI-флешки: данные узла (ключ, настройки, ACL репитера; запись об обновлении у обеих ролей)
-0x000000..0x010000, данные компаньона 0x010000..0x110000, область обновления 0x110000..0x1FC000,
-датчики репитера (`sensor add`) 0x1FC000..0x1FE000, первая страница прошивки на время установки
-0x1FE000, запрос установщику 0x1FF000. Роли друг другу не мешают: перешитая в репитер и обратно,
-плата находит ключ и контакты компаньона, а компаньон при первом запуске берёт настройки радио
-репитера.
+The repeater is `repeater` instead of `companion` (`repeater.uf2`): console on USB, as on the Pro Micro;
+the repeater's pages on the e-paper (button: a press is next, a double press is back, a hold is the action,
+on the main page it powers off); GPS (`gps on`); sensors on I2C (SDA P0.26, SCL P0.27, where upstream has
+a BME280); the BLE update window (`fw ble`) runs on the same Nordic SDC as the companion's BLE. Layout of the
+QSPI flash: node data (key, settings, the repeater's ACL; the update record for both roles)
+0x000000..0x010000, companion data 0x010000..0x110000, update area 0x110000..0x1FC000,
+the repeater's sensors (`sensor add`) 0x1FC000..0x1FE000, the firmware's first page during installation
+0x1FE000, the request to the installer 0x1FF000. The roles do not get in each other's way: reflashed to a repeater and back,
+the board finds the companion's key and contacts, and the companion on its first start takes the repeater's
+radio settings.
 
-Прошивка ставится UF2-файлом через загрузчик Adafruit, с которым плата продаётся (MBR, SoftDevice
-и загрузчик не трогаются). Первый раз — двойное нажатие reset (появляется диск `TECHOBOOT`), дальше
-`flash_uf2.py` сам перезапускает плату в загрузчик (открытие порта на 1200 бод). Перед первой
-прошивкой стоит сохранить с диска `CURRENT.UF2`: это вся текущая прошивка, и тем же способом её
-можно вернуть. Ключ, контакты и каналы переносятся через приложение (экспорт и импорт). Данные
-лежат на внешней QSPI-флешке, поэтому файловая система прошивки upstream на ней при этом теряется.
-BLE-адрес тот же, что у прошивки upstream, но телефону нужно забыть устройство и сопрячься заново
-(PIN — случайный, на экране, если в приложении не задан постоянный).
-Watchdog прошивки (60 с) продолжает идти и в загрузчике, если войти в него из прошивки
-(`flash_uf2.py`, 1200 бод): на копирование файла есть минута, иначе плата вернётся в прошивку.
+The firmware is installed as a UF2 file through the Adafruit bootloader the board is sold with (the MBR, the SoftDevice
+and the bootloader are not touched). The first time, double-press reset (the drive `TECHOBOOT` appears); after that
+`flash_uf2.py` restarts the board into the bootloader itself (opening the port at 1200 baud). Before the first
+flashing it is worth saving `CURRENT.UF2` from the drive: it is the whole current firmware, and it can be
+put back the same way. The key, contacts and channels are moved through the app (export and import). The data
+is on the external QSPI flash, so the upstream firmware's file system on it is lost in the process.
+The BLE address is the same as with upstream firmware, but the phone has to forget the device and pair again
+(the PIN is random, on the screen, unless a fixed one is set in the app).
+The firmware's watchdog (60 s) keeps running in the bootloader too if it is entered from the firmware
+(`flash_uf2.py`, 1200 baud): there is a minute to copy the file, otherwise the board returns to the firmware.
 
-nRF52840 Pro Micro (репитер, пины как у upstream `variants/promicro`):
+nRF52840 Pro Micro (repeater, pins as upstream `variants/promicro`):
 
 ```powershell
 cd firmware\models\promicro
@@ -304,98 +307,98 @@ python ..\..\..\tools\uf2\elf2uf2.py target\thumbv7em-none-eabihf\release\repeat
 python ..\..\..\tools\uf2\flash_uf2.py repeater.uf2 --drive PROMICRO --vid 0x239A --pid 0x00B3
 ```
 
-Репитер может использовать DS3231 или DS3231M на шине I²C (адрес `0x68`, SDA P1.04, SCL P0.11).
-Если при запуске RTC отдаёт корректное время, репитер берёт его за начальное. При отсутствии RTC,
-остановке генератора, незавершённой записи RTC или некорректной дате действует обычное восстановление из flash,
-сохранённого времени в RAM и времени сборки. RTC хранит UTC и обновляется после принятой
-подписанной синхронизации или синхронизации по GPS.
-Ручной ввод времени и `clock sync` от телефона меняют только часы прошивки.
+The repeater can use a DS3231 or DS3231M on the I²C bus (address `0x68`, SDA P1.04, SCL P0.11).
+If the RTC gives a valid time at startup, the repeater takes it as the initial time. With no RTC,
+a stopped oscillator, an unfinished RTC write or an invalid date, the usual recovery applies: from flash,
+the time saved in RAM and the build time. The RTC keeps UTC and is updated after an accepted
+signed sync or a GPS sync.
+Setting the time by hand and `clock sync` from a phone change only the firmware's clock.
 
-Первый раз — двойное нажатие RST (диск `PROMICRO`): прошивка upstream на касание 1200 бод уходит в
-serial DFU, а не в UF2. Дальше `flash_uf2.py` перезапускает плату в загрузчик сам. Узел, который
-переезжает с upstream, сохраняет ключ и настройки так: `get prv.key` (только по USB) в файл,
-`tools/provision` собирает из него и настроек область данных, `elf2uf2.py ... --data
-node.bin@0xDA000` кладёт её в тот же UF2. Загрузчик берёт блоки только ниже 0xEA000: UF2 с блоком
-выше не завершается, и до сброса загрузчик не примет и следующий файл. Файловую систему upstream
-(0xED000..0xF4000, в ней пароль админа и ACL) прошивка не трогает; в `CURRENT.UF2` её нет.
+The first time, double-press RST (the drive `PROMICRO`): upstream firmware on the 1200 baud touch goes into
+serial DFU, not UF2. After that `flash_uf2.py` restarts the board into the bootloader itself. A node that
+moves from upstream keeps its key and settings this way: `get prv.key` (over USB only) into a file,
+`tools/provision` builds the data area from it and the settings, `elf2uf2.py ... --data
+node.bin@0xDA000` puts it into the same UF2. The bootloader takes blocks only below 0xEA000: a UF2 with a block
+above does not complete, and until a reset the bootloader will not take the next file either. The firmware does not touch
+the upstream file system (0xED000..0xF4000, with the admin password and the ACL in it); it is not in `CURRENT.UF2`.
 
-Для платы Mesh Repeater с Quectel L76K на J4 соберите репитер командой
-`cargo build --release --bin repeater --features mesh-repeater-gps`. UART работает на 9600 бод
-(RX P0.22, TX P0.20), высокий уровень на P0.24 включает основное питание приёмника.
-Для обновления с сохранением этой возможности нужен образ, собранный с той же опцией.
+For the Mesh Repeater board with a Quectel L76K on J4, build the repeater with the command
+`cargo build --release --bin repeater --features mesh-repeater-gps`. The UART runs at 9600 baud
+(RX P0.22, TX P0.20), a high level on P0.24 turns on the receiver's main power.
+An update that keeps this capability needs an image built with the same option.
 
 ```text
-gps interval        # показать паузу между сеансами в часах
-gps interval 6      # задать 1–48 целых часов, по умолчанию 1 час
-gps on              # разрешить периодические сеансы, первый начнётся сразу
-gps off             # остановить сеансы и выключить основное питание GPS
+gps interval        # show the pause between sessions in hours
+gps interval 6      # set 1–48 whole hours, 1 hour by default
+gps on              # allow periodic sessions, the first starts at once
+gps off             # stop the sessions and turn off the GPS main power
 ```
 
-GPS выключен по умолчанию. Приёмник отключается после устойчивого спутникового фикса
-или через 180 секунд поиска. Полученное UTC автоматически синхронизирует часы репитера.
-При наличии поддержки DS3231 это же время передаётся RTC.
-Команда `gps setloc` использует координаты последнего подтверждённого фикса между
-сеансами и после тайм-аута поиска. Команда `gps off` очищает последний GPS-фикс в памяти.
-Интервал отсчитывается с выключения основного питания. Сохранённые интервалы
-в минутах округляются вверх до целого часа.
+GPS is off by default. The receiver is turned off after a stable satellite fix
+or after 180 seconds of searching. The UTC obtained syncs the repeater's clock automatically.
+With DS3231 support present, the same time is passed to the RTC.
+The `gps setloc` command uses the coordinates of the last confirmed fix between
+sessions and after a search timeout. The `gps off` command clears the last GPS fix in memory.
+The interval is counted from the moment the main power is turned off. Saved intervals
+in minutes are rounded up to a whole hour.
 
-Обновления Pro Micro пишет поверх старой прошивки (`src/ota.rs`, `crates/inplace`): места на
-вторую копию во внутренней flash нет. Дельта, пока приходит, раскладывается в постраничный план в
-0x8F000..0xD6000 (выше до 0xD8000 — датчики `sensor add`). Перед установкой прошивка проверяет
-план и строит из него план обратно, к себе самой; установщик (0xEA000) сдвигает старую прошивку на
-32 КБ вверх и пишет новую поверх неё страница за страницей, первую последней, а после пропадания
-питания продолжает с того же шага. Откат — тем же путём по плану обратно: сам после трёх
-неудачных пробных запусков или `fw rollback`. Приложению отведено 0x26000..0x8F000 (420 КБ, образ
-до 388 КБ). Целый образ туда не помещается, поэтому по эфиру идут только дельты от одного из
-последних выпусков (полный образ — файлом `.uf2`); база — образ, который на узле стоит
-(`meshcore_ota.py --register --images firmware\models\promicro\images` для прошитого по USB).
+The Pro Micro writes updates over the old firmware (`src/ota.rs`, `crates/inplace`): there is no room for
+a second copy in the internal flash. A delta, as it arrives, is laid out into a page-by-page plan in
+0x8F000..0xD6000 (above that, up to 0xD8000, are the `sensor add` sensors). Before installing, the firmware checks
+the plan and builds from it a plan back, to itself; the installer (0xEA000) shifts the old firmware
+32 KB up and writes the new one over it page by page, the first page last, and after a loss of
+power continues from the same step. Rollback goes the same way by the plan back: by itself after three
+failed trial runs, or on `fw rollback`. The application is given 0x26000..0x8F000 (420 KB, an image
+of up to 388 KB). A whole image does not fit there, so only deltas from one of the
+latest releases go over the air (a full image is a `.uf2` file); the base is the image the node runs
+(`meshcore_ota.py --register --images firmware\models\promicro\images` for one flashed over USB).
 
-До 0.9.0-dev.4 Pro Micro менял принятый образ местами с приложением: приложение до 340 КБ
-(0x26000..0x7B000), принятый образ с 0x7B000. На новую схему узел переходит обычным обновлением:
-старая прошивка ставит новую обменом, и прежняя остаётся целой с 0x7B000; откат к ней — снова
-обмен, его установщик новой прошивки тоже умеет (`installer/src/lib.rs`). Поэтому образы Pro
-Micro не должны выходить за 340 КБ, пока в сети есть узлы на старой схеме (это проверяет CI).
+Before 0.9.0-dev.4 the Pro Micro swapped the received image with the application: an application of up to 340 KB
+(0x26000..0x7B000), the received image from 0x7B000. A node moves to the new scheme with an ordinary update:
+the old firmware installs the new one by a swap, and the previous one stays whole from 0x7B000; rollback to it is a swap
+again, which the new firmware's installer can do too (`installer/src/lib.rs`). So Pro
+Micro images must not exceed 340 KB while the network has nodes on the old scheme (CI checks this).
 
-По LoRa принимается только релиз, подписанный закреплённым root (`set fw.root` по USB), как на
-других платах:
+Over LoRa only a release signed by the pinned root (`set fw.root` over USB) is accepted, as on
+the other boards:
 
 ```powershell
-python tools\ota-lora\meshcore_ota.py --ble D8:E6:C5:14:21:A8 --node <ключ> --password-file pw.txt --images firmware\models\promicro\images release.mcfw
+python tools\ota-lora\meshcore_ota.py --ble D8:E6:C5:14:21:A8 --node <key> --password-file pw.txt --images firmware\models\promicro\images release.mcfw
 ```
 
-По BLE быстрее: `fw ble` (в консоли или удалённо по LoRa) открывает окно обновления на 15 минут,
-как на Heltec: имя `MeshCore-OTA-<имя>`, одноразовый PIN в ответе, ретрансляция не прерывается.
-BLE даёт SoftDevice S140 6.1.1, который загрузчик держит во flash ниже приложения: он работает
-только пока окно открыто (тогда у него радио BLE, часы, flash и RAM ниже 0x20004000); загрузчик с
-другим SoftDevice окна не даст (`fw ble` ответит, что его нет). Сопряжение — LE Secure Connections
-по PIN; пары живут до перезагрузки, после неё старую пару в Windows надо удалить, а `--pin` удаляет
-и сопрягает заново сам:
+BLE is faster: `fw ble` (in the console or remotely over LoRa) opens an update window for 15 minutes,
+as on the Heltec: the name `MeshCore-OTA-<name>`, a one-time PIN in the reply, relaying is not interrupted.
+BLE is provided by the SoftDevice S140 6.1.1 that the bootloader keeps in flash below the application: it runs
+only while the window is open (then it has the BLE radio, the clock, the flash and the RAM below 0x20004000); a bootloader with
+another SoftDevice gives no window (`fw ble` answers that there is none). Pairing is LE Secure Connections
+by PIN; pairings live until a reboot, after which the old pairing has to be removed in Windows, and `--pin` removes
+it and pairs again by itself:
 
 ```powershell
-python tools\ota-app\ota_app.py --ble <адрес> --pin <PIN> release.mcfw
+python tools\ota-app\ota_app.py --ble <address> --pin <PIN> release.mcfw
 ```
 
-Компаньон для Pro Micro (`companion`) — тот же цикл, что на T-Echo: приложение по BLE (имя
-`MeshCore-<имя>`, PIN 123456, пока в приложении не задан другой) или по USB. BLE даёт тот же
-SoftDevice S140, но работает он всё время: через него идут запись во flash, ГСЧ и события VBUS для
-USB. Пары с телефонами хранятся во flash (до 4), телефон со случайным адресом узнаётся по его IRK.
-Контакты (до 350), каналы и ключ компаньона лежат в 0x8F000..0xD1000, где репитер принимает
-обновления: отдельного слота под обновление во flash не остаётся. Поэтому компаньон отдаёт эту
-область обновлению на время: когда обновление начинает приходить (от репитера по LoRa, как
-`fw.auto` на других платах, или через подключение приложения, `ota_app.py`), ключ, настройки,
-каналы, пары, список контактов и 20 последних адвертов переезжают в запасное место
-(0xD1000..0xD6000 и 0xED000..0xF4000, где были файлы upstream, 48 КБ), а после установки и
-пробного запуска (2 минуты) возвращаются на место. Если обновление брошено или не прижилось, они
-тоже возвращаются. Пока данные в запасе, изменения пишутся туда же, пока есть место; список
-контактов, который туда не влез, останется таким, каким был при переезде. Адверты контактов
-(для «поделиться» и экспорта) компаньон хранит в кольце, как upstream — последние (не меньше 63),
-а не все. Сборки до #90 раскладывали область иначе, а до 0.9.0-dev.4 она начиналась с 0x7B000:
-при первом старте новой прошивки (и по UF2 или .zip) данные переезжают сами. При первом старте на чистой области всё, что было в ней (откатная копия репитера, файлы
-upstream), стирается (~8 с). Данные репитера (0xDA000..0xEA000) и датчики (0xD6000..0xD8000)
-компаньон не трогает: при возврате на репитер его ключ и настройки на месте, а компаньон при первом
-старте берёт из них настройки радио. Ключ у компаньона свой. Залитый через .zip (serial DFU)
-обновляется по воздуху так же: загрузчик 0.9.2-OTAFIX CRC прошивки не записывает. Загрузчик, который
-его запишет, обновление уже не запустит: тогда `fw` ответит, что слота нет, и обновлять — файлом .uf2.
+The companion for the Pro Micro (`companion`) is the same loop as on the T-Echo: the app over BLE (the name
+`MeshCore-<name>`, PIN 123456 until another is set in the app) or over USB. BLE is provided by the same
+SoftDevice S140, but it runs all the time: writes to flash, the RNG and the VBUS events for
+USB go through it. Pairings with phones are kept in flash (up to 4), a phone with a random address is recognized by its IRK.
+Contacts (up to 350), channels and the companion's key are in 0x8F000..0xD1000, where the repeater receives
+updates: no separate slot for an update is left in the flash. So the companion lends this
+area to the update for a time: when an update starts to arrive (from a repeater over LoRa, as
+`fw.auto` on the other boards, or over the app connection, `ota_app.py`), the key, settings,
+channels, pairings, the contact list and the 20 latest adverts move to a spare place
+(0xD1000..0xD6000 and 0xED000..0xF4000, where the upstream files were, 48 KB), and after installation and
+the trial run (2 minutes) they return to their place. If the update is abandoned or did not take, they
+return too. While the data is in the spare place, changes are written there as well, while there is room; a contact
+list that did not fit there stays as it was at the move. Contacts' adverts
+(for "share" and export) the companion keeps in a ring, as upstream does: the latest ones (at least 63),
+not all of them. Builds before #90 laid the area out differently, and before 0.9.0-dev.4 it started at 0x7B000:
+on the new firmware's first start (also by UF2 or .zip) the data moves by itself. On the first start on a clean area everything that was in it (the repeater's rollback copy,
+upstream files) is erased (~8 s). The companion does not touch the repeater's data (0xDA000..0xEA000) or the sensors (0xD6000..0xD8000):
+on return to the repeater its key and settings are in place, and the companion on its first
+start takes the radio settings from them. The companion has its own key. One loaded through the .zip (serial DFU)
+updates over the air the same way: the 0.9.2-OTAFIX bootloader does not record the firmware's CRC. A bootloader that
+records it will no longer start an update: then `fw` answers that there is no slot, and the update is by a .uf2 file.
 
 ```powershell
 cd firmware\models\promicro
@@ -404,24 +407,24 @@ python ..\..\..\tools\uf2\elf2uf2.py target\thumbv7em-none-eabihf\release\compan
 python ..\..\..\tools\uf2\flash_uf2.py companion.uf2 --drive PROMICRO --vid 0x239A --pid 0x00B3
 ```
 
-Heltec Mesh Node T114 — тот же nRF52840 с SX1262 и тот же загрузчик Adafruit (0.9.0, S140 6.1.1),
-поэтому прошивка — библиотека promicro (`repeater_app`, `companion_app`) со своей платой в
-`firmware/models/t114` (пины в `src/board.rs` по upstream `variants/heltec_t114` и Meshtastic):
-радио на SPIM1 (SCK P0.19, MOSI P0.22, MISO P0.23), NSS P0.24, RESET P0.25, BUSY P0.17, DIO1
-P0.20, TCXO 1,8 В и DIO2 как у Pro Micro, RXEN нет; светодиод P1.03 (горит по низкому), кнопка
-P1.10, батарея P0.04 через делитель 4,9, который включает P0.06; I2C на P0.26/P0.27. Экран ST7789
-240×135 на SPIM2 (SCK P1.08, MOSI P1.09, CS P0.11, DC P0.12, RESET P0.02, питание P0.03 и
-подсветка P0.15 — обе по низкому), страницы класса `Tft240x135`; не на SPIM3: тот при работе
-процессора с тем же блоком RAM портит передаваемое (errata 198). GPS L76K на UARTE0 (P1.05 от GPS,
-P1.07 к нему, сброс P1.06, пробуждение P1.02). VEXT (P0.21) питает экран (без него подсветка не
-горит), GPS и разъём I2C: он включён, пока нужен экрану или GPS. PIN компаньона по BLE — на экране,
-новый на каждое сопряжение.
+The Heltec Mesh Node T114 is the same nRF52840 with an SX1262 and the same Adafruit bootloader (0.9.0, S140 6.1.1),
+so its firmware is the promicro library (`repeater_app`, `companion_app`) with its own board in
+`firmware/models/t114` (pins in `src/board.rs` follow upstream `variants/heltec_t114` and Meshtastic):
+radio on SPIM1 (SCK P0.19, MOSI P0.22, MISO P0.23), NSS P0.24, RESET P0.25, BUSY P0.17, DIO1
+P0.20, 1.8 V TCXO and DIO2 as on the Pro Micro, no RXEN; LED P1.03 (active low), button
+P1.10, battery P0.04 through a 4.9 divider that P0.06 turns on; I2C on P0.26/P0.27. The ST7789 screen,
+240×135, is on SPIM2 (SCK P1.08, MOSI P1.09, CS P0.11, DC P0.12, RESET P0.02, power P0.03 and
+backlight P0.15, both active low), pages of class `Tft240x135`; not on SPIM3: when the CPU works
+with the same RAM block, that one corrupts what it transmits (errata 198). GPS L76K on UARTE0 (P1.05 from the GPS,
+P1.07 to it, reset P1.06, wake P1.02). VEXT (P0.21) powers the screen (without it the backlight does not
+light), the GPS and the I2C connector: it is on while the screen or the GPS needs it. The companion's BLE PIN is on the screen,
+a new one for every pairing.
 
-Внешней флешки у T114 V2 нет, и обновления и раскладка flash у него те же, что у Pro Micro
-(`promicro/src/ota.rs`): дельта раскладывается в план, установщик (`promicro/installer` с фичей
-`t114`: светодиод T114, без обмена местами — по старой схеме T114 не обновлялся) пишет новую
-прошивку поверх старой; откат по плану обратно. Полный образ по воздуху не помещается: только
-дельта от одного из последних выпусков, полный — файлом `.uf2`.
+The T114 V2 has no external flash, and its updates and flash layout are the same as the Pro Micro's
+(`promicro/src/ota.rs`): a delta is laid out into a plan, the installer (`promicro/installer` with the feature
+`t114`: the T114's LED, no swap, since the T114 was never updated by the old scheme) writes the new
+firmware over the old one; rollback goes by the plan back. A full image does not fit over the air: only
+a delta from one of the latest releases, a full one as a `.uf2` file.
 
 ```powershell
 cd firmware\models\t114
@@ -430,44 +433,44 @@ python ..\..\..\tools\uf2\elf2uf2.py target\thumbv7em-none-eabihf\release\repeat
 python ..\..\..\tools\uf2\flash_uf2.py t114-repeater.uf2 --drive HT-n5262 --pid 0x8029
 ```
 
-Первый раз — двойное нажатие RST (диск `HT-n5262`): прошивка upstream по касанию 1200 бод уходит в
-serial DFU. Дальше `flash_uf2.py` перезапускает плату в загрузчик сам (однажды загрузчик ушёл вместо
-UF2 в «BLE OTA»: тогда двойное нажатие RST). Пакета .zip для serial DFU у T114 нет.
+The first time, double-press RST (the drive `HT-n5262`): upstream firmware on the 1200 baud touch goes into
+serial DFU. After that `flash_uf2.py` restarts the board into the bootloader itself (once the bootloader went into
+"BLE OTA" instead of UF2: then double-press RST). The T114 has no .zip package for serial DFU.
 
-Веб-флешеры (кастомная прошивка) берут `promicro-companion.zip` из выпуска: тот же образ, пакетом
-для serial DFU загрузчика, как у upstream (`elf2uf2.py --dfu-zip`). Загрузчик 0.9.2-OTAFIX пишет его
-на место прошивки: контакты и ключ репитера целы, CRC в настройках загрузчика остаётся нулевым (так на
-Wan10, и с `--singlebank`, и без). DFU по BLE из nRF Connect не проверялся: в двух банках он положил бы
-образ с 0x89800, поверх контактов. Обновлять компаньон — по воздуху, файлом .uf2 или тем же .zip.
-Репитеру пакета нет: его прошивают файлом .uf2.
+Web flashers (custom firmware) take `promicro-companion.zip` from a release: the same image, as a package
+for the bootloader's serial DFU, as upstream (`elf2uf2.py --dfu-zip`). The 0.9.2-OTAFIX bootloader writes it
+in the firmware's place: the contacts and the repeater's key are intact, the CRC in the bootloader settings stays zero (so it is on a
+Wan10, both with `--singlebank` and without). DFU over BLE from nRF Connect was not tested: in two banks it would put
+the image from 0x89800, over the contacts. Update the companion over the air, with a .uf2 file or with the same .zip.
+There is no package for the repeater: it is flashed with a .uf2 file.
 
-Спящую ноду (`powersaving on`) по USB не прошить: сначала разбудить её кнопкой PRG или выключить
-сон удалённо (`powersaving off` по LoRa). `--erase-parts otadata` нужен, чтобы загрузчик стартовал со слота 0. Ключ и настройки лежат в
-отдельном разделе `meshcore` и при прошивке не стираются.
+A sleeping node (`powersaving on`) cannot be flashed over USB: first wake it with the PRG button or turn
+sleep off remotely (`powersaving off` over LoRa). `--erase-parts otadata` is needed so the bootloader starts from slot 0. The key and settings are in
+a separate `meshcore` partition and are not erased by flashing.
 
-Heltec Mesh Node T096 — nRF52840 с SX1262 и усилителем KCT8103L, загрузчик Adafruit (0.9.0,
-S140 6.1.1); в выпусках только компаньон (`heltec-t096-companion`, `.mcfw` и `.uf2`) — крейт
-`firmware/models/t096`, то есть библиотека promicro со своей платой. Радио на SPIM1 (SCK P1.08,
-MOSI P0.14, MISO P0.11), NSS P0.05, RESET P0.16, BUSY P0.19, DIO1 P0.21, TCXO 1,8 В; усилитель:
-питание P0.30, CTX P1.09 и DIO2 радио выбирают передачу или обход, CSD P0.12. Светодиод P0.28 (горит
-по высокому), кнопка P1.10, батарея P0.03 через делитель 4,9 с включением P1.15, I2C на разъёме —
-P0.04 (SDA) и P0.27 (SCL). Мощность SX1262 по умолчанию 9 дБм до усилителя, приёмный LNA
-переключается `set radio.fem.rxgain on|off`. Пины — по схеме Heltec V0.2 и upstream
+The Heltec Mesh Node T096 is an nRF52840 with an SX1262 and a KCT8103L amplifier, Adafruit bootloader (0.9.0,
+S140 6.1.1); the releases have only the companion (`heltec-t096-companion`, `.mcfw` and `.uf2`), the crate
+`firmware/models/t096`, that is the promicro library with its own board. Radio on SPIM1 (SCK P1.08,
+MOSI P0.14, MISO P0.11), NSS P0.05, RESET P0.16, BUSY P0.19, DIO1 P0.21, 1.8 V TCXO; amplifier:
+power P0.30, CTX P1.09 and the radio's DIO2 choose transmit or bypass, CSD P0.12. LED P0.28 (active
+high), button P1.10, battery P0.03 through a 4.9 divider enabled by P1.15, I2C on the connector:
+P0.04 (SDA) and P0.27 (SCL). The SX1262's default power is 9 dBm before the amplifier, the receive LNA
+is switched with `set radio.fem.rxgain on|off`. Pins follow the Heltec V0.2 schematic and upstream
 `variants/heltec_t096`.
 
-Экран ST7735 160×80 на SPIM2 (SCK P0.20, MOSI P0.17, CS P0.22, DC P0.15, RESET P0.13, подсветка
-P1.12 по низкому) показывает страницы компаньона класса `Mono128x64` по центру панели — PIN
-сопряжения тоже на нём. TFT и GNSS питаются от общего VEXT (P0.26): он включён, пока нужен экран или
-GPS. GNSS UC6580 на UARTE0 (P0.23 от него, P0.25 к нему, сброс P1.14, включение P0.06), страница
-GPS — в интерфейсе компаньона.
+The ST7735 screen, 160×80, on SPIM2 (SCK P0.20, MOSI P0.17, CS P0.22, DC P0.15, RESET P0.13, backlight
+P1.12 active low) shows the companion's pages of class `Mono128x64` in the center of the panel; the pairing
+PIN is on it too. The TFT and the GNSS are powered from a shared VEXT (P0.26): it is on while the screen or
+the GPS is needed. GNSS UC6580 on UARTE0 (P0.23 from it, P0.25 to it, reset P1.14, enable P0.06); the GPS
+page is in the companion's interface.
 
-Обновления — на месте, как у T114, но со своей разметкой (`promicro/ota_layout.rs`): приложение
-0x26000..0x84000, 32 КиБ на сдвиг, установщик в 0x8C000, данные компаньона 0x9C000..0xD4000 — ниже
-заводской файловой системы (0xD4000), она остаётся как была. План принимается, только если и
-прежний, и новый образ влезают со сдвигом: предел 385024 байта (376 КиБ), образ платы — 359408
-байт (351 КиБ). Первая прошивка — `.uf2`: двойное нажатие RST, файл на диск `HT-n5262G`. Дельт у
-платы пока нет — она в выпуске впервые; переход с локальной сборки на выпуск по воздуху требует
-отдельно подписанной дельты от точного `.bin` этой сборки.
+Updates are in place, as on the T114, but with its own layout (`promicro/ota_layout.rs`): application
+0x26000..0x84000, 32 KiB for the shift, the installer at 0x8C000, companion data 0x9C000..0xD4000, below
+the factory file system (0xD4000), which stays as it was. A plan is accepted only if both
+the previous and the new image fit with the shift: the limit is 385024 bytes (376 KiB), the board's image is 359408
+bytes (351 KiB). The first firmware is a `.uf2`: double-press RST, the file onto the drive `HT-n5262G`. The board has
+no deltas yet, as this is its first release; moving from a local build to a release over the air needs
+a separately signed delta from the exact `.bin` of that build.
 
 ```powershell
 cd firmware\models\t096
@@ -475,71 +478,71 @@ cargo build --release --bin companion
 python ..\..\..\tools\uf2\elf2uf2.py target\thumbv7em-none-eabihf\release\companion t096-companion.uf2
 ```
 
-## Обновление по воздуху
+## Over-the-air updates
 
-### ota-app: обновить узел по USB или BLE
+### ota-app: update a node over USB or BLE
 
-Программа без установки Python. Она есть в каждом выпуске на
-[странице выпусков](https://github.com/cm4ker/meshcore-rs/releases), рядом с прошивками:
+A program that needs no Python installed. Every release has it on the
+[releases page](https://github.com/cm4ker/meshcore-rs/releases), next to the firmware:
 
-| Система | Файл |
+| System | File |
 |---|---|
 | Windows | `ota-app-windows-x64.exe` |
 | macOS (Apple Silicon) | `ota-app-macos-arm64` |
-| Linux (ПК) | `ota-app-linux-x64` |
-| Linux (Raspberry Pi и другие ARM) | `ota-app-linux-arm64` |
+| Linux (PC) | `ota-app-linux-x64` |
+| Linux (Raspberry Pi and other ARM) | `ota-app-linux-arm64` |
 
-Из того же выпуска скачайте прошивку своей платы и роли:
-`<плата>-<роль>-<версия>-r<номер>.mcfw`, например `xiao-c6-companion-0.9.0-r130.mcfw`. Узел с
-закреплённым корневым ключом (сборки CI закрепляют его сами) ставит только `.mcfw` из выпуска, и
-только для своей платы и роли. Другой файл он отклонит, и прошивка не пострадает.
+From the same release, download the firmware for your board and role:
+`<board>-<role>-<version>-r<number>.mcfw`, for example `xiao-c6-companion-0.9.0-r130.mcfw`. A node with
+a pinned root key (CI builds pin it themselves) installs only a `.mcfw` from a release, and
+only for its own board and role. It rejects any other file, and the firmware is not harmed.
 
-На macOS и Linux программе нужно разрешить запуск:
+On macOS and Linux the program has to be allowed to run:
 
 ```
 chmod +x ota-app-macos-arm64
-xattr -d com.apple.quarantine ota-app-macos-arm64     # macOS: программа не подписана
-sudo usermod -aG dialout $USER                       # Linux: доступ к USB-порту, потом перелогиниться
+xattr -d com.apple.quarantine ota-app-macos-arm64     # macOS: the program is not signed
+sudo usermod -aG dialout $USER                       # Linux: access to the USB port, then log in again
 ```
 
-Дальше команды для Windows; на других системах вместо `ota-app-windows-x64.exe` — свой файл
-(`./ota-app-macos-arm64`), а вместо `COM4` — `/dev/ttyACM0` (Linux) или `/dev/cu.usbmodem…` (macOS).
+The commands below are for Windows; on other systems use your own file instead of `ota-app-windows-x64.exe`
+(`./ota-app-macos-arm64`), and `/dev/ttyACM0` (Linux) or `/dev/cu.usbmodem…` (macOS) instead of `COM4`.
 
-1. Найти узел: `ota-app-windows-x64.exe --list` покажет USB-порты и устройства MeshCore, которые
-   сейчас видны по BLE.
-2. Посмотреть, что стоит: `ota-app-windows-x64.exe --port COM4 --info` — плата, роль и номер сборки.
-3. Обновить по USB:
+1. Find the node: `ota-app-windows-x64.exe --list` shows the USB ports and the MeshCore devices that
+   are visible over BLE right now.
+2. See what is installed: `ota-app-windows-x64.exe --port COM4 --info` shows the board, role and build number.
+3. Update over USB:
 
    ```
    ota-app-windows-x64.exe --port COM4 xiao-c6-companion-0.9.0-r130.mcfw
    ```
 
-4. Или по BLE. **Компаньон**: PIN — тот, что задан в приложении, иначе показан на экране, а на платах
-   без экрана — 123456. **Репитер**: включите окно обновления командой `fw ble` в консоли или
-   удалённо по LoRa (в meshcore-cli: `cmd <узел> "fw ble"`). Ответ — имя `MeshCore-OTA-<имя>` и
-   одноразовый PIN, окно открыто 15 минут.
+4. Or over BLE. **Companion**: the PIN is the one set in the app, otherwise the one shown on the screen, and on boards
+   without a screen it is 123456. **Repeater**: open the update window with the `fw ble` command in the console or
+   remotely over LoRa (in meshcore-cli: `cmd <node> "fw ble"`). The reply is the name `MeshCore-OTA-<name>` and
+   a one-time PIN; the window stays open for 15 minutes.
 
    ```
    ota-app-windows-x64.exe --ble D8:E6:C5:14:21:A8 --pin 123456 heltec-v4-repeater-0.9.0-r130.mcfw
    ```
 
-   `--pin` сопрягает на Windows. На macOS его не нужно: система сама спросит PIN при подключении.
-   На Linux сначала сопрягите устройство (`bluetoothctl`, затем `pair <адрес>` и PIN), потом запускайте
-   без `--pin`.
+   `--pin` does the pairing on Windows. macOS does not need it: the system asks for the PIN itself on connecting.
+   On Linux, pair the device first (`bluetoothctl`, then `pair <address>` and the PIN), then run
+   without `--pin`.
 
-Программа шлёт образ целиком: по USB это быстро, по BLE — несколько минут. Потом узел проверяет
-образ, перезагружается и работает «на пробу»: `fw` показывает, через сколько прошивка останется
-(2 минуты), а если узел не дожил до проверки, он сам вернётся на прежнюю. `fw rollback` — вернуться
-вручную. На T-Echo прежняя прошивка остаётся на QSPI-флешке, откат так же (с 0.9.0-dev.4;
-обновление с прошивки до неё ставится ещё без отката).
+The program sends the whole image: over USB that is quick, over BLE it takes a few minutes. The node then checks
+the image, restarts and runs "on trial": `fw` shows how long until the firmware is kept
+(2 minutes), and if the node does not live to the check, it goes back to the previous one by itself. `fw rollback` goes back
+by hand. On the T-Echo the previous firmware stays on the QSPI flash, and rollback works the same way (since 0.9.0-dev.4;
+an update from firmware before that is still installed without rollback).
 
-Ниже — то же для разработчиков: скрипты из `tools/`, дельты из своего хранилища образов, LoRa и Wi-Fi.
+Below is the same for developers: the scripts in `tools/`, deltas from your own image store, LoRa and Wi-Fi.
 
-### Из репозитория
+### From the repository
 
-Образ для обновления: `espflash save-image --chip esp32s3 --flash-size 16mb <elf> firmware.bin`.
+The image for an update: `espflash save-image --chip esp32s3 --flash-size 16mb <elf> firmware.bin`.
 
-**По LoRa**, через компаньон, у которого репитер в контактах и который знает пароль админа:
+**Over LoRa**, through a companion that has the repeater in its contacts and knows the admin password:
 
 ```
 pip install meshcore
@@ -547,177 +550,177 @@ cargo build --release -p ota-delta
 python tools/ota-lora/meshcore_ota.py --port COM4 --node PKIO --password-file pw.txt firmware.bin
 ```
 
-Репитер сообщает SHA-256 работающего образа. Если этот образ есть в хранилище
-`firmware/models/heltec/images/`, по эфиру уходит только дельта: при SF7/BW62.5 типичное обновление —
-~20 КБ, около 3 минут, плюс ~25 секунд на сборку и проверку образа на самом репитере. Каждый
-отправленный образ сохраняется в хранилище; прошитый по USB нужно добавить вручную:
-`meshcore_ota.py --register firmware.bin`. Если базы нет, уходит весь образ (сжатый, ~700 КБ,
-больше часа). Недостающие куски досылаются.
+The repeater reports the SHA-256 of the image it runs. If that image is in the store
+`firmware/models/heltec/images/`, only a delta goes over the air: at SF7/BW62.5 a typical update is
+~20 KB, about 3 minutes, plus ~25 seconds to build and check the image on the repeater itself. Every
+image sent is saved in the store; one flashed over USB has to be added by hand:
+`meshcore_ota.py --register firmware.bin`. With no base, the whole image goes (compressed, ~700 KB,
+more than an hour). Missing chunks are sent again.
 
-**По BLE**: в консоли или удалённо (`cmd <нода> "fw ble"`) выполнить `fw ble` (или `start ota ble`). Ответ —
-имя `MeshCore-OTA-<имя>` и одноразовый PIN; BLE работает 15 минут (пока идёт загрузка — дольше),
-потом выключается сам. Ретрансляция и Wi-Fi/MQTT не прерываются. Сопрячь ПК или телефон по PIN и:
+**Over BLE**: in the console or remotely (`cmd <node> "fw ble"`) run `fw ble` (or `start ota ble`). The reply is
+the name `MeshCore-OTA-<name>` and a one-time PIN; BLE stays on for 15 minutes (longer while an upload is running),
+then turns itself off. Repeating and Wi-Fi/MQTT are not interrupted. Pair a PC or phone with the PIN and:
 
 ```
-python tools/ota-app/ota_app.py --ble <адрес> firmware.bin
+python tools/ota-app/ota_app.py --ble <address> firmware.bin
 ```
 
-Дельта ~50 КБ уходит за ~15 секунд, сборка и проверка образа на репитере — ещё ~30 секунд. Привязки
-хранятся в разделе `companion` и общие с прошивкой компаньона на той же плате.
+A ~50 KB delta goes in ~15 seconds; building and checking the image on the repeater takes ~30 seconds more. The bonds
+are kept in the `companion` partition and are shared with the companion firmware on the same board.
 
-**По Wi-Fi**: в консоли (или удалённо через `cmd <нода> "fw wifi"`) выполнить `fw wifi` (или `start ota`). Ответ —
-адрес страницы и одноразовый код. Без настроенного Wi-Fi нода поднимает точку доступа
-`MeshCore-OTA-<имя>` (страница `http://192.168.4.1/`) с паролем из того же ответа: он случайный и
-один до перезагрузки, а не пароль админа. С подключённым Wi-Fi нода поднимает страницу на своём адресе
-в локальной сети. На странице ввести код и выбрать файл, либо
-`curl --data-binary @firmware.bin "http://192.168.4.1/update?code=<код>"`. После трёх неверных кодов
-загрузка блокируется до следующего `fw wifi` (он выдаёт новый код). Если за 15 минут ничего не
-загрузили, нода перезагружается и страница пропадает.
+**Over Wi-Fi**: in the console (or remotely through `cmd <node> "fw wifi"`) run `fw wifi` (or `start ota`). The reply is
+the address of a page and a one-time code. With no Wi-Fi configured, the node brings up the access point
+`MeshCore-OTA-<name>` (page `http://192.168.4.1/`) with the password from the same reply: it is random and
+stays the same until a restart, and it is not the admin password. With Wi-Fi connected, the node serves the page at its own address
+on the local network. On the page, enter the code and choose a file, or
+`curl --data-binary @firmware.bin "http://192.168.4.1/update?code=<code>"`. After three wrong codes
+uploading is blocked until the next `fw wifi` (it gives a new code). If nothing has been uploaded in
+15 minutes, the node restarts and the page goes away.
 
-**Компаньон** обновляется по тому же подключению, что и приложение (те же запросы, что и по LoRa,
-эфир не занимается):
+A **companion** is updated over the same connection the app uses (the same requests as over LoRa;
+the air is not used):
 
 ```
 python tools/ota-app/ota_app.py --port COM4 firmware.bin
-python tools/ota-app/ota_app.py --ble D8:E6:C5:14:21:A8 firmware.bin   # после сопряжения (PIN)
+python tools/ota-app/ota_app.py --ble D8:E6:C5:14:21:A8 firmware.bin   # after pairing (PIN)
 python tools/ota-app/ota_app.py --tcp 192.168.1.50:5000 firmware.bin
-python tools/ota-app/ota_app.py --port COM4 --info                     # что сейчас работает
+python tools/ota-app/ota_app.py --port COM4 --info                     # what is running now
 ```
 
-Куски образа несут CRC-32, испорченные отбрасываются и досылаются: на T-Echo по USB под нагрузкой
-изредка теряются пакеты.
+The chunks of an image carry a CRC-32; corrupted ones are dropped and sent again: on the T-Echo, USB under load
+loses packets now and then.
 
-`--raw` шлёт целый образ без сжатия: устройство только проверяет его в конце. Это для прошивок
-репитера от 24 октября 2026 (с бриджем, до исправления): у них на коммите сжатого обновления
-переполнялся стек, и они откатывались на себя.
+`--raw` sends the whole image uncompressed: the device only checks it at the end. This is for the repeater
+firmware of October 24, 2026 (with the bridge, before the fix): its stack overflowed on the commit of a
+compressed update, and it rolled back to itself.
 
-На T-Echo во внутренней flash место только под одну прошивку: образ (`companion.bin` или
-`repeater.bin` из `elf2uf2.py --bin`) принимается во внешнюю QSPI-флешку и проверяется там, а при
-перезагрузке установщик (`firmware/models/t-echo/installer`, хранится в 0xED000) меняет его местами с
-прошивкой во внутренней flash страница за страницей, как установщик Pro Micro: прежняя прошивка
-остаётся на QSPI, к ней возвращает откат (после трёх неудачных пробных запусков или `fw rollback`) —
-тот же обмен. Каждый шаг записывается в странице запроса; если пропадёт питание, при следующем
-включении установщик продолжит с первого незаписанного. Образ кончается хвостом с длиной и SHA-256;
-он прошивается вместе с приложением, и по нему прошивка узнаёт свой образ — базу для дельты — как
-после USB, так и после обновления.
+On the T-Echo the internal flash has room for one firmware only: the image (`companion.bin` or
+`repeater.bin` from `elf2uf2.py --bin`) is received into the external QSPI flash and checked there, and on
+restart the installer (`firmware/models/t-echo/installer`, kept at 0xED000) swaps it with
+the firmware in the internal flash page by page, like the Pro Micro's installer: the previous firmware
+stays on the QSPI, and rollback returns to it (after three failed trial runs or `fw rollback`) by
+the same swap. Every step is recorded in the request page; if power is lost, at the next
+power-up the installer continues from the first step not recorded. The image ends with a trailer that holds its length and SHA-256;
+the trailer is flashed together with the application, and by it the firmware knows its own image, the base for a delta,
+after USB as well as after an update.
 
-Дельты — как по LoRa, хранилище `firmware/models/<плата>/images/` выбирается по модели устройства. Дельта
-по BLE — секунды; целый образ — минуты (на время загрузки прошивка просит у телефона/ПК короткий
-интервал соединения). На XIAO C6 (слот 1.75 МБ) образ и его сжатая копия в слот вместе не помещаются,
-поэтому целый образ уходит без сжатия. Образ для C6:
+Deltas work as over LoRa; the store `firmware/models/<board>/images/` is chosen by the device's model. A delta
+over BLE takes seconds; a whole image, minutes (for the time of the upload the firmware asks the phone/PC for a short
+connection interval). On the XIAO C6 (1.75 MB slot) the image and its compressed copy do not fit in the slot together,
+so a whole image goes uncompressed. The image for the C6:
 `espflash save-image --chip esp32c6 --flash-size 4mb <elf> firmware.bin`.
 
-После обновления: `fw` показывает пробный запуск и через сколько прошивка останется, `fw rollback` —
-вернуться на предыдущую (на репитере и по LoRa, админом). Откаченный выпуск узел сам больше не ставит.
+After an update: `fw` shows the trial run and how long until the firmware is kept; `fw rollback` goes
+back to the previous one (on a repeater over LoRa too, as admin). A node does not install a rolled-back release by itself again.
 
-### Подписанные выпуски
+### Signed releases
 
-Как закреплённый сертификат TLS. Выпуск собирает и подписывает GitHub Actions
-(`.github/workflows/release.yml`; на каждый пуш он только гоняет тесты и собирает все платы, выпуск —
-запуск вручную с версией: `gh workflow run release.yml -f version=0.5.0`): каждая сборка упаковывается в `.mcfw` —
-манифест (плата, роль, номер выпуска, размер и SHA-256 образа), подписи Ed25519 и сам образ
-(`crates/meshcore/src/release.rs`). Корневой ключ — секрет `MCFW_ROOT_KEY` в репозитории, его
-отпечаток (SHA-256 открытого ключа) лежит в каждом релизе (`root.txt`).
+Like a pinned TLS certificate. A release is built and signed by GitHub Actions
+(`.github/workflows/release.yml`; on every push it only runs the tests and builds all the boards, a release is
+a run started by hand with a version: `gh workflow run release.yml -f version=0.5.0`): every build is packed into a `.mcfw`:
+a manifest (board, role, release number, size and SHA-256 of the image), Ed25519 signatures and the image itself
+(`crates/meshcore/src/release.rs`). The root key is the `MCFW_ROOT_KEY` secret in the repository; its
+fingerprint (the SHA-256 of the public key) is in every release (`root.txt`).
 
-Выпуск несёт все платы и роли, поэтому все устройства работают на одном выпуске. Плате, код которой
-не изменился, достаётся только новый номер сборки: её дельта около килобайта. CI собирает каждый
-образ ещё раз без номера и версии выпуска и с постоянной датой (`MCFW_COUNTER=0`, `MCFW_VERSION=`,
-`SOURCE_DATE_EPOCH=0`); хеш такой сборки меняется только с кодом. Хеши всех плат и ролей лежат в
-релизе (`content.txt`), а в описании выпуска названы платы с тем же кодом, что и в выпуске, за
-которым он идёт: у стабильного — последний стабильный, у dev — последний любой. Если не изменилось
-ничего, выпуска нет.
+A release carries every board and role, so all devices run the same release. A board whose code
+did not change gets only a new build number: its delta is about a kilobyte. CI builds each
+image once more with no release number or version and a fixed date (`MCFW_COUNTER=0`, `MCFW_VERSION=`,
+`SOURCE_DATE_EPOCH=0`); the hash of that build changes only with the code. The hashes of all boards and roles are in
+the release (`content.txt`), and the release notes name the boards with the same code as in the release
+it follows: for a stable release the last stable one, for a dev release the last of either. If nothing
+changed, there is no release.
 
-Выпуски выходят как dev (`-f channel=dev`, по умолчанию), их ставят тестовые узлы и те, кто
-следует dev (`set fw.channel dev`). Stable — это dev-выпуск, который 7 дней проработал на тестовых
-узлах без отката: каждый день `.github/workflows/promote.yml` берёт новейший dev-выпуск, если ему
-7 дней, он новее последнего stable и не на удержании, и выпускает его образы как stable: те же байты,
-тот же номер сборки, имя без `-dev.N` (0.9.0-dev.3 → 0.9.0), подпись stable-манифестом и дельты от
-прошлых выпусков. Ничего не пересобирается, а узлы на dev ничего не качают. Новый dev-выпуск
-начинает 7 дней заново: неделю на тестовых узлах прожил только тот, после которого нового не было.
-Удержать выпуск — строка `hold` в его описании на GitHub. Вручную: `gh workflow run promote.yml -f
-tag=v0.9.0-dev.3-r136` (любой dev новее последнего stable, `-f force=true` — не дожидаясь 7 дней).
-Описание stable-выпуска собирается из разделов `CHANGELOG.md` всех dev-выпусков после прошлого
-stable.
+Releases come out as dev (`-f channel=dev`, the default); they are installed by the test nodes and by those who
+follow dev (`set fw.channel dev`). Stable is a dev release that has run for 7 days on the test
+nodes without a rollback: every day `.github/workflows/promote.yml` takes the newest dev release, if it is
+7 days old, newer than the last stable one and not on hold, and releases its images as stable: the same bytes,
+the same build number, the name without `-dev.N` (0.9.0-dev.3 → 0.9.0), signed with a stable manifest, with deltas from
+the previous releases. Nothing is rebuilt, and nodes on dev download nothing. A new dev release
+starts the 7 days over: only the one that no newer release followed has lived a week on the test nodes.
+To hold a release, put a line `hold` in its notes on GitHub. By hand: `gh workflow run promote.yml -f
+tag=v0.9.0-dev.3-r136` (any dev release newer than the last stable one; `-f force=true` skips the 7-day wait).
+The notes of a stable release are put together from the `CHANGELOG.md` sections of all the dev releases since the last
+stable one.
 
-Устройство, у которого закреплён отпечаток, ставит только выпуск, подписанный этим ключом, для своей
-платы и роли и не старее своей сборки, кто бы его ни принёс. Без закреплённого отпечатка оно берёт
-любой образ, но только «вблизи»: по BLE после сопряжения, по Wi-Fi через `fw wifi` и по USB. По LoRa
-(где хватает пароля админа) и по TCP-порту компаньона (без аутентификации, как в upstream) такое
-устройство обновление не начинает. Сборки CI закрепляют корень проекта сразу (`MCFW_ROOT` при сборке):
-он действует на новом устройстве и после сброса настроек, а уже сохранённые настройки не меняются.
-Локальные сборки корень не закрепляют.
-
-```
-set fw.root <отпечаток>           # несколько через запятую, off — снять
-get fw.root                       # закреплённые ключи, плата/роль/номер этой сборки
-```
-
-На репитере первый отпечаток можно задать и удалённо (админ и так может открыть окно обновления по BLE), а
-сменить или снять закреплённый — только в консоли по USB. На компаньоне те же команды работают в CLI
-приложения (`meshcore-cli ... cli "set fw.root <отпечаток>"`), а ещё это пользовательская переменная
-`fw_root` (в приложении — настройки, «custom vars»; `off` — снять). Удалённый CLI от контакта ключи
-компаньона не меняет: без корня компаньон не берёт прошивку по сети, а с корнем берёт её у репитера.
-
-Кто хочет сам решать, какие выпуски ставить на свои устройства, а не брать каждый, закрепляет ещё и
-свой ключ владельца. Тогда устройство ставит выпуск, только если его подписали и корень, и владелец.
-Ключ создаётся и выпуски подписываются на странице выпусков (nw.ommesh.ru/releases.html): подпись
-считает браузер, ключ (файл с 32-байтным seed в hex, как у `ota-sign keygen`) на сервер не уходит.
-Можно и у себя: `ota-sign sign <файл>.mcfw --key owner.key`, затем загрузить файл на ту же страницу
-(с него берутся только подписи). Сервер раздаёт выпуск с подписью владельца того устройства, которое
-спрашивает, поэтому подписи других владельцев обновление не увеличивают.
+A device with a pinned fingerprint installs only a release signed by that key, for its own
+board and role and not older than its own build, whoever brings it. Without a pinned fingerprint it takes
+any image, but only "at close range": over BLE after pairing, over Wi-Fi through `fw wifi`, and over USB. Over LoRa
+(where the admin password is enough) and over the companion's TCP port (no authentication, as in upstream) such
+a device does not start an update. CI builds pin the project's root from the start (`MCFW_ROOT` at build time):
+it applies on a new device and after a settings reset, and settings already saved are not changed.
+Local builds do not pin a root.
 
 ```
-set fw.owner <отпечаток>          # нужен закреплённый корень; несколько через запятую, off — снять
+set fw.root <fingerprint>         # several separated by commas, off to unpin
+get fw.root                       # the pinned keys, the board/role/number of this build
+```
+
+On a repeater the first fingerprint can also be set remotely (an admin can open the BLE update window anyway), but
+changing or removing a pinned one is possible only in the console over USB. On a companion the same commands work in the app's
+CLI (`meshcore-cli ... cli "set fw.root <fingerprint>"`), and it is also the custom variable
+`fw_root` (in the app: settings, "custom vars"; `off` to unpin). The remote CLI from a contact does not change the
+companion's keys: without a root the companion takes no firmware over the network, and with a root it takes it from a repeater.
+
+Those who want to decide for themselves which releases go on their devices, and not take every one, also pin
+their own owner key. The device then installs a release only if both the root and the owner signed it.
+The key is created and releases are signed on the releases page (nw.ommesh.ru/releases.html): the browser
+computes the signature, and the key (a file with a 32-byte seed in hex, as from `ota-sign keygen`) does not go to the server.
+It can be done locally too: `ota-sign sign <file>.mcfw --key owner.key`, then upload the file to the same page
+(only the signatures are taken from it). The server hands out a release with the signature of the owner of the device that
+asks, so other owners' signatures do not make the update larger.
+
+```
+set fw.owner <fingerprint>        # needs a pinned root; several separated by commas, off to unpin
 get fw.owner
-fw_owner:<отпечаток>              # компаньон, пользовательская переменная (или те же команды в CLI)
+fw_owner:<fingerprint>            # companion, custom variable (or the same commands in the CLI)
 ```
 
-Правило то же, что у корня: первый ключ владельца можно задать удалённо, сменить или снять — только по
-USB. Обновления сами по себе (`fw.auto`) спрашивают сервер только о выпусках, которые
-подписал первый закреплённый ключ владельца; пока он не подписал новый выпуск, устройство остаётся на
-своей сборке.
+The rule is the same as for the root: the first owner key can be set remotely; changing or removing it is possible only over
+USB. Automatic updates (`fw.auto`) ask the server only about releases that
+the first pinned owner key has signed; until it signs a new release, the device stays on
+its build.
 
-Обновлять теми же инструментами, только файлом `.mcfw`: сначала уходит конверт (запрос `0xF6`), и
-устройство сразу отвечает, примет ли выпуск; дельты работают как раньше. Страница Wi-Fi-обновления
-тоже принимает `.mcfw`.
+Update with the same tools, only with a `.mcfw` file: the envelope goes first (request `0xF6`), and
+the device answers at once whether it will accept the release; deltas work as before. The Wi-Fi update page
+accepts a `.mcfw` too.
 
 ```
 python tools/ota-lora/meshcore_ota.py --port COM4 --node PKIO --password-file pw.txt heltec-v4-repeater-0.5.0-r42.mcfw
 python tools/ota-app/ota_app.py --port COM4 xiao-c6-companion-0.5.0-r42.mcfw
 ```
 
-`tools/ota-sign`: `keygen` (новый ключ: корневой или владельца), `fingerprint`, `bundle`, `sign`,
-`verify --root <отпечаток> [--owner <отпечаток>]`, `extract`, `delta`. Номер выпуска сборка берёт из `MCFW_COUNTER` (локальные сборки — 0, поэтому
-им годится любой выпуск).
+`tools/ota-sign`: `keygen` (a new key: root or owner), `fingerprint`, `bundle`, `sign`,
+`verify --root <fingerprint> [--owner <fingerprint>]`, `extract`, `delta`. A build takes its release number from `MCFW_COUNTER` (local builds have 0, so
+any release suits them).
 
-### Обновления сами по себе
+### Automatic updates
 
-Расширение этой прошивки, по умолчанию выключено (`crates/meshcore/src/fwshare.rs`). Репитер берёт
-дельты с сервера выпусков (nw.ommesh.ru) по Wi-Fi, ставит себе и отдаёт соседям; компаньон на Wi-Fi
-тоже берёт свою дельту с сервера и эфир не занимает. Репитер без интернета и компаньон без Wi-Fi
-забирают дельту у соседнего репитера по LoRa кусками в фоне. Доверять ни репитеру, ни серверу не
-нужно: узел тянет обновление только с закреплённым корневым ключом и ставит только то, что этот ключ
-подписал.
+An extension of this firmware, off by default (`crates/meshcore/src/fwshare.rs`). A repeater takes
+deltas from the release server (nw.ommesh.ru) over Wi-Fi, installs them and hands them on to its neighbors; a companion on Wi-Fi
+also takes its delta from the server and does not use the air. A repeater with no internet and a companion with no Wi-Fi
+fetch the delta from a neighboring repeater over LoRa, in chunks, in the background. Neither the repeater nor the server needs
+to be trusted: a node pulls an update only with a pinned root key and installs only what that key
+has signed.
 
-Выпуск CI несёт, кроме `.mcfw`, дельты от трёх предыдущих выпусков этой платы и роли (`.mcfd`: конверт нового выпуска,
-длина и SHA-256 образа, от которого дельта, и сжатый bsdiff-патч; `ota-sign delta` / `verify --base`).
+A CI release carries, besides the `.mcfw` files, deltas from the three previous releases of the board and role (`.mcfd`: the envelope of the new release,
+the length and SHA-256 of the image the delta is from, and a compressed bsdiff patch; `ota-sign delta` / `verify --base`).
 
-Команды одни и те же на репитере (консоль по USB или админ по LoRa) и компаньоне (CLI приложения,
-`meshcore-cli ... cli <команда>`, удалённый CLI от разрешённого контакта). В приложении у компаньона
-это пользовательские переменные: то же имя с `_` вместо точки, действия — `fw_do`.
+The commands are the same on a repeater (console over USB or admin over LoRa) and on a companion (the app's CLI,
+`meshcore-cli ... cli <command>`, the remote CLI from an allowed contact). In the app, a companion has them
+as custom variables: the same name with `_` in place of the dot, and the actions are `fw_do`.
 
 ```
-fw                                # что стоит, канал, режим; что происходит и что дальше
-fw check                          # проверить сейчас и скачать (fw_do:check)
-fw update                         # проверить, скачать и сразу поставить (fw_do:update)
-fw install                        # поставить скачанное (fw_do:install)
-fw rollback                       # вернуться на прошлую прошивку (fw_do:rollback)
-set fw.auto off|download|install  # сам: ничего / скачивать / скачивать и ставить (fw_auto)
+fw                                # what is installed, channel, mode; what is happening and what comes next
+fw check                          # check now and download (fw_do:check)
+fw update                         # check, download and install at once (fw_do:update)
+fw install                        # install what was downloaded (fw_do:install)
+fw rollback                       # go back to the previous firmware (fw_do:rollback)
+set fw.auto off|download|install  # by itself: nothing / download / download and install (fw_auto)
 set fw.channel stable|dev         # (fw_channel)
-set fw.source auto|<имя>|<ключ>   # у кого брать по LoRa; auto — сервер, без него лучший сосед (fw_source)
+set fw.source auto|<name>|<key>   # whom to take from over LoRa; auto: the server, without it the best neighbor (fw_source)
 ```
 
-`fw` отвечает двумя строками (у репитера с `fw.serve on` — тремя) и помещается в один ответ по LoRa:
+`fw` answers with two lines (three on a repeater with `fw.serve on`) and fits in one LoRa reply:
 
 ```
 0.8.3-dev.1 #45 dev, auto install
@@ -725,182 +728,182 @@ downloading 0.8.4 #47 from PKIO: 40 of 64 KB
 serves heltec-v4/repeater 0.8.4 #47 (64 KB)
 ```
 
-Первая строка — выпуск и номер сборки, канал, режим; вторая — что происходит: `next check 04:13`,
+The first line is the release and build number, the channel and the mode; the second is what is happening: `next check 04:13`,
 `asking nw.ommesh.ru`, `up to date, asked PKIO at 16:13`, `0.8.4 #47 ready (64 KB): fw install`,
 `installing 0.8.4 #47: restarting, silent for 1-2 min`, `on trial, kept in 1 min (fw rollback: back to
-0.8.3-dev.1 #45)`, `failed: <почему>; next try 17:30`; третья — что лежит для соседей. Те же состояния
-по-русски показывают страница «Прошивка» на репитере и «Обновление» на компаньоне (T-Echo, Heltec);
-в `fw_status` — вторая строка. Номер выпуска (`0.8.3-dev.1`) сборка берёт из `MCFW_VERSION`.
+0.8.3-dev.1 #45)`, `failed: <why>; next try 17:30`; the third is what it holds for its neighbors. The same states
+are shown in Russian by the "Firmware" page on a repeater and the "Update" page on a companion (T-Echo, Heltec);
+`fw_status` holds the second line. A build takes its release name (`0.8.3-dev.1`) from `MCFW_VERSION`.
 
-Только с закреплённым корнем. Первая проверка через 10 минут после загрузки, потом раз в 12 часов
-(каждый репитер со своим сдвигом до часа, чтобы сеть не перезагружалась разом), после ошибки — через
-час. `download` скачивает и ждёт `fw install`, `install` ставит сам и перезагружается в пробный
-запуск: прошивка остаётся, если проработала 2 минуты, а трижды не дожившая откатывается сама.
-Откаченный выпуск — сам или `fw rollback` — узел сам больше не ставит; `fw check` и `fw update`
-поставят. Включение режима на компаньоне сразу запускает проверку.
+Only with a pinned root. The first check comes 10 minutes after boot, then every 12 hours
+(each repeater with its own offset of up to an hour, so the network does not restart all at once), and after an error, in an
+hour. `download` downloads and waits for `fw install`; `install` installs by itself and restarts into a trial
+run: the firmware is kept if it has run for 2 minutes, and one that fails to get there three times is rolled back by itself.
+A node does not install a rolled-back release by itself again, whether it rolled back by itself or by `fw rollback`; `fw check` and `fw update`
+will install it. Turning the mode on on a companion starts a check at once.
 
-Репитер, раздающий обновления (нужен Wi-Fi; дельта хранится в хвосте слота работающей прошивки, до 512 КБ):
+A repeater that serves updates (needs Wi-Fi; the delta is kept in the tail of the running firmware's slot, up to 512 KB):
 
 ```
-set fw.serve on                   # отдавать обновления соседям (off — нет)
-set fw.server nw.ommesh.ru        # сервер выпусков (HTTP, порт 80; можно host:port); есть и у компаньона
+set fw.serve on                   # hand updates on to neighbors (off: do not)
+set fw.server nw.ommesh.ru        # the release server (HTTP, port 80; host:port is allowed); a companion has it too
 ```
 
-Без связи с сервером (нет Wi-Fi или сервер недоступен) репитер берёт дельту у соседнего репитера по
-LoRa, как компаньон: теми же запросами FW_QUERY/FW_GET, напрямую, к соседу с `fw.serve on`. Спрашивает
-до четырёх соседей, слышимых напрямую за последние двое суток, лучших по SNR первыми; не ответивший
-дважды пропускается. `set fw.source PKIO` (имя соседа из его advert или начало ключа, от 8 hex-цифр)
-— только у этого соседа. Кусок — 156 байт, между кусками пауза 3 с: вместе с запросом и ответом это ~4 с на
-кусок и около четверти эфира рядом, дельта 40 КБ приходит минут за 20. Ретрансляция при этом идёт как
-обычно. Доверять соседу не нужно: ставится только то, что подписал закреплённый корень.
+With no connection to the server (no Wi-Fi, or the server is unreachable) a repeater takes the delta from a neighboring repeater over
+LoRa, as a companion does: with the same FW_QUERY/FW_GET requests, directly, from a neighbor with `fw.serve on`. It asks
+up to four neighbors heard directly in the last two days, best SNR first; one that does not answer
+twice is skipped. `set fw.source PKIO` (the neighbor's name from its advert, or the start of its key, 8 hex digits or more)
+means from that neighbor only. A chunk is 156 bytes, with a 3 s pause between chunks: with the request and the reply that is ~4 s per
+chunk and about a quarter of the airtime nearby; a 40 KB delta arrives in some 20 minutes. Repeating goes on as
+usual meanwhile. The neighbor does not need to be trusted: only what the pinned root has signed is installed.
 
-Компаньон на Wi-Fi (Heltec V3/V4, Wireless Paper, XIAO C6 с `wifi.ssid`) спрашивает сервер выпусков
-сам и берёт дельту так же, как по LoRa: кусками прямо в сессию обновления, по мере того как они
-приходят по HTTP; файл целиком нигде не хранится, места рядом с образом не нужно, эфир не занят.
-Сервер — `set fw.server` (по умолчанию nw.ommesh.ru), в приложении переменной нет. Без Wi-Fi или
-когда сервер недоступен компаньон спрашивает лучший репитер, который слышит напрямую (или
-`fw.source`: имя или ключ контакта; с ним — только этот репитер по LoRa, даже на Wi-Fi). Всё за один
-заход:
+A companion on Wi-Fi (Heltec V3/V4, Wireless Paper, XIAO C6 with `wifi.ssid`) asks the release server
+itself and takes the delta the same way as over LoRa: in chunks straight into the update session, as they
+arrive over HTTP; the whole file is not stored anywhere, no room next to the image is needed, and the air is not used.
+The server is `set fw.server` (nw.ommesh.ru by default); the app has no variable for it. Without Wi-Fi, or
+when the server is unreachable, the companion asks the best repeater it hears directly (or
+`fw.source`: a contact's name or key; with it, only that repeater over LoRa, even on Wi-Fi). All in one
+go:
 
 ```
 meshcore-cli -s COM4 set fw_auto install
 meshcore-cli -s COM4 cli "fw"
 ```
 
-Каналы: выпуск CI собирается как `dev` (по умолчанию, на GitHub — pre-release) или `stable`; канал
-записан в подписанном манифесте (флаг `dev`), подделать его нельзя. Устройства по умолчанию следуют
-`stable` и сами берут только стабильные выпуски; `set fw.channel dev` — все. Выпуск старее того, что
-стоит, узел не ставит: с dev обратно на stable он перейдёт со следующим стабильным выпуском.
-Вручную (USB, BLE, приложение, `ota_app.py`) можно поставить любой подписанный выпуск.
+Channels: a CI release is built as `dev` (the default, a pre-release on GitHub) or `stable`; the channel
+is written in the signed manifest (the `dev` flag) and cannot be forged. By default devices follow
+`stable` and take only stable releases by themselves; with `set fw.channel dev`, all of them. A node does not install a release older than
+the one it runs: from dev it moves back to stable with the next stable release.
+By hand (USB, BLE, the app, `ota_app.py`) any signed release can be installed.
 
-Запросы — анонимные (`ANON_REQ` с видами `0x1C` FW_QUERY и `0x1D` FW_GET), только напрямую к соседу,
-не флудом; репитер отвечает не чаще раза в секунду. Кусок — 156 байт, между кусками компаньон ждёт
-~1,2 с, чтобы не занимать эфир. Дельта T-Echo между соседними выпусками обычно в пределах нескольких
-килобайт (0.5.0 → 0.5.1: 986 байт), то есть секунды–минуты эфира.
+The requests are anonymous (`ANON_REQ` with kinds `0x1C` FW_QUERY and `0x1D` FW_GET), sent only directly to a neighbor,
+not by flood; a repeater answers at most once a second. A chunk is 156 bytes, and between chunks the companion waits
+~1.2 s so as not to occupy the air. A T-Echo delta between adjacent releases is usually within a few
+kilobytes (0.5.0 → 0.5.1: 986 bytes), that is, seconds to minutes of airtime.
 
-## Wi-Fi и MQTT
+## Wi-Fi and MQTT
 
 ```
-set wifi.ssid <сеть>
-set wifi.pwd <пароль>
-set wifi.enabled off         # выключить Wi-Fi, не забывая сеть; on — включить обратно
-set mqtt.iata OMS            # код региона в топиках; UNSET — не публиковать
-set mqtt.ommesh on           # meshcoretel включён по умолчанию; ещё letsmesh-eu, letsmesh-us; не больше 3
-set mqtt.tx on               # публиковать и свои передачи
+set wifi.ssid <network>
+set wifi.pwd <password>
+set wifi.enabled off         # turn Wi-Fi off without forgetting the network; on turns it back on
+set mqtt.iata OMS            # region code in the topics; UNSET: do not publish
+set mqtt.ommesh on           # meshcoretel is on by default; also letsmesh-eu, letsmesh-us; 3 at most
+set mqtt.tx on               # publish the node's own transmissions too
 get mqtt.status              # wifi:up ntp:up iata:OMS meshcoretel:up ... ommesh:up ...
 ```
 
-Настройки сети применяются перезагрузкой. При подключённом Wi-Fi `fw wifi` поднимает страницу
-загрузки на адресе ноды в локальной сети вместо точки доступа (загрузка — только с кодом из ответа).
+Network settings take effect on restart. With Wi-Fi connected, `fw wifi` serves the upload
+page at the node's address on the local network instead of an access point (uploading only with the code from the reply).
 
-## Время по сети
+## Network time
 
-Сервер nw.ommesh.ru подписывает своё время ключом, зашитым в прошивку (`be02833c`); ноды проверяют
-подпись сами, репитеры и шлюзы по пути ей не нужны и подделать время не могут.
+The server nw.ommesh.ru signs its time with a key built into the firmware (`be02833c`); nodes check
+the signature themselves, so it does not need the repeaters and gateways on the way, and they cannot forge the time.
 
-- **Маяк.** Репитер с интернетом и `time.serve on` (шлюз) `time.beacon` раз в сутки (4 по
-  умолчанию) рассылает подписанное время flood-пакетом GRP_DATA в канале `#time`. Нода переводит по
-  нему часы только вперёд: записанный маяк всегда позади. Маяк, отстающий от часов больше чем на
-  минуту, заставляет ноду в режиме `auto` спросить шлюз. Шлюз пропускает свой маяк, если в
-  последние полпериода слышал чужой.
-- **Запрос.** ANON_REQ с kind `0x1E` и случайным nonce шлюзу, тем путём, каким пришёл его маяк или
-  адверт (бит `0x4000` в feat1). Шлюз берёт у сервера `GET /time/<nonce>` и возвращает токен; нода
-  ставит часы на `t + RTT/2` и не берёт ответ позже 30 с. Только запрос переводит часы назад.
-  Нода спрашивает после загрузки, если 15 минут не слышала маяка (запомненный шлюз — через
-  1–10 минут), когда маяк отстал, и по `time sync`.
-- Верные часы не уходят дальше 30 с плюс 0,5 % от времени с последней сверки, что бы ни пришло.
+- **Beacon.** A repeater with internet and `time.serve on` (a gateway) sends the signed time `time.beacon` times a day (4 by
+  default) as a GRP_DATA flood packet in the `#time` channel. A node moves its clock by it
+  only forward: a recorded beacon is always behind. A beacon that is more than a minute behind the clock
+  makes a node in `auto` mode ask the gateway. A gateway skips its own beacon if it heard
+  someone else's in the last half period.
+- **Request.** An ANON_REQ with kind `0x1E` and a random nonce to the gateway, by the path its beacon or
+  advert came by (bit `0x4000` in feat1). The gateway gets `GET /time/<nonce>` from the server and returns the token; the node
+  sets its clock to `t + RTT/2` and does not take a reply later than 30 s. Only a request moves the clock back.
+  A node asks after boot if it has heard no beacon for 15 minutes (a remembered gateway, after
+  1–10 minutes), when a beacon was behind, and on `time sync`.
+- A correct clock does not move further than 30 s plus 0.5 % of the time since the last sync, whatever arrives.
 
 ```
 get time.status              # trusted 2026-11-15 12:04:32 UTC, beacon from 1A2B3C4D 2 hops, 41 min ago; ...
-set time.sync listen         # off | listen (по умолчанию: только маяки) | auto (маяки и запросы)
-time sync                    # спросить шлюз сейчас
-set time.serve on            # быть шлюзом (нужен Wi-Fi)
-set time.beacon 4            # маяков в сутки, 0–24
+set time.sync listen         # off | listen (the default: beacons only) | auto (beacons and requests)
+time sync                    # ask the gateway now
+set time.serve on            # be a gateway (needs Wi-Fi)
+set time.beacon 4            # beacons a day, 0–24
 set time.server nw.ommesh.ru
-set time.key default         # ключ сервера (только с USB-консоли)
+set time.key default         # the server's key (from the USB console only)
 ```
 
-На компаньоне те же `get time.status`, `set time.sync`, `time sync` в консоли и custom var
+A companion has the same `get time.status`, `set time.sync`, `time sync` in the console and the custom var
 `time_sync` (`off`, `listen`, `auto`, `now`).
 
-## Датчики
+## Sensors
 
-Датчики на I2C уходят в телеметрию в формате CayenneLPP, как в upstream: каждый найденный датчик
-занимает свой канал, по порядку от 2 (канал 1 — сам узел, напряжение батареи). На Pro Micro шина
-I2C на SDA P1.04, SCL P0.11; отсутствующий датчик просто выпадает из телеметрии, застрявшая шина не
-держит репитер (таймаут на каждую операцию). Датчик можно либо вкомпилировать (когда нужна
-математика компенсации или проверка CRC), либо **доставить текстом без пересборки** (`sensor add`)
-— для линейных регистровых.
+I2C sensors go into telemetry in the CayenneLPP format, as in upstream: every sensor found
+takes its own channel, in order from 2 (channel 1 is the node itself, the battery voltage). On the Pro Micro the I2C
+bus is on SDA P1.04, SCL P0.11; a missing sensor simply drops out of the telemetry, and a stuck bus does not
+hold up the repeater (a timeout on every operation). A sensor can either be compiled in (when it needs
+compensation math or a CRC check) or be **delivered as text without a rebuild** (`sensor add`),
+for linear register sensors.
 
-Встроенные драйверы (Pro Micro): AHTX0 (AHT10/20), BME280, BMP280, INA219 и SHT3X (SHT30/31/35,
-0x44/0x45; в upstream его нет, поэтому его канал — после остальных) — всегда; SHTC3 и SHT4X — за
-фичей `extra-sensors` (по умолчанию выключена: образ должен влезать в 340 КБ старой схемы обновлений;
-`cargo build --release --features extra-sensors`). SHT4X и SHT3X сидят на одних адресах, но
-различаются по командам, так что один драйвер не принимает чужой чип.
+Built-in drivers (Pro Micro): AHTX0 (AHT10/20), BME280, BMP280, INA219 and SHT3X (SHT30/31/35,
+0x44/0x45; upstream does not have it, so its channel comes after the others) are always there; SHTC3 and SHT4X are behind
+the `extra-sensors` feature (off by default: the image has to fit in the 340 KB of the old update scheme;
+`cargo build --release --features extra-sensors`). SHT4X and SHT3X sit on the same addresses but
+differ in their commands, so one driver does not accept the other's chip.
 
-При загрузке прошивка опрашивает всю шину I2C; что нашлось, показывает `sensor scan` (у репитера в
-консоли и по LoRa, у компаньона в CLI приложения): датчики по каналам телеметрии с адресами и
-адреса, которые отвечают, но ни одним драйвером не опознаны.
+At boot the firmware probes the whole I2C bus; `sensor scan` shows what was found (on a repeater in
+the console and over LoRa, on a companion in the app's CLI): the sensors by telemetry channel with their addresses, and
+the addresses that answer but are not recognized by any driver.
 
 ```
 sensor scan                       # > ch2 AHTX0 0x38, ch3 BMP280 0x77, not known: 0x3C
 ```
 
-Репитер на любой плате добавляет к телеметрии температуру чипа (канал 1, после датчиков, как в
-upstream), даже без датчиков и гостю. На ESP32 (Heltec, T3-S3, XIAO C6) это встроенный датчик
-кристалла: он показывает на 10–20 °C выше воздуха вокруг, обновляется раз в минуту вместе с
-батареей. На ESP32-S3 к показанию добавляется заводская поправка из eFuse, как в ESP-IDF.
+A repeater on any board adds the chip temperature to its telemetry (channel 1, after the sensors, as in
+upstream), even with no sensors and to a guest. On the ESP32 (Heltec, T3-S3, XIAO C6) it is the die's built-in
+sensor: it reads 10–20 °C above the surrounding air and is updated once a minute along with the
+battery. On the ESP32-S3 the factory correction from eFuse is added to the reading, as in ESP-IDF.
 
-Компаньон Pro Micro отдаёт те же встроенные датчики (и температуру чипа на канале 1): приложению —
-всегда, другим — если в его настройках телеметрии разрешено окружение (environment), как в upstream.
-Текстовых датчиков у компаньона нет: `sensor add` — команда консоли репитера.
+The Pro Micro companion reports the same built-in sensors (and the chip temperature on channel 1): to the app
+always, to others if its telemetry settings allow environment data, as in upstream.
+A companion has no text sensors: `sensor add` is a command of the repeater's console.
 
-Текстовый датчик описывается одной строкой, хранится во флеше и переживает перезагрузку (до 8 штук):
+A text sensor is described in one line, is stored in flash and survives a restart (up to 8 of them):
 
 ```
-sensor add <имя> <адрес-hex> [init=<рег>:<hex>[,<рег>:<hex>]...] <поле>...
-  поле = <lpp>@<рег>:<длина><b|l><s|u>[p][*<множитель>][+<смещение>]
-sensor list                       # что добавлено
-sensor del <имя>                  # убрать
+sensor add <name> <address-hex> [init=<reg>:<hex>[,<reg>:<hex>]...] <field>...
+  field = <lpp>@<reg>:<length><b|l><s|u>[p][*<multiplier>][+<offset>]
+sensor list                       # what has been added
+sensor del <name>                 # remove
 ```
 
-`длина` — 1..4 байта, `b`/`l` — порядок байт (big/little-endian), `s`/`u` — знаковость; из
-прочитанного регистра получается `значение * множитель + смещение` (оба необязательны, множитель по
-умолчанию 1, смещение 0; отрицательное смещение пишется `+-273.15`). `p` после знаковости означает,
-что за данными идёт байт SMBus PEC, и он проверяется (MLX90614 и подобные). `init=` — разовые записи
-в регистры после обнаружения датчика (например, калибровка INA226). `lpp` — тип CayenneLPP, один из
-`volt cur pow temp hum pres alt`. Все поля одного датчика идут на один его канал.
+`length` is 1..4 bytes, `b`/`l` is the byte order (big/little-endian), `s`/`u` is the signedness; the
+register read gives `value * multiplier + offset` (both optional; the multiplier is 1 by
+default, the offset 0; a negative offset is written `+-273.15`). `p` after the signedness means
+that an SMBus PEC byte follows the data, and it is checked (MLX90614 and the like). `init=` is one-time writes
+to registers after the sensor is detected (for example, INA226 calibration). `lpp` is the CayenneLPP type, one of
+`volt cur pow temp hum pres alt`. All the fields of one sensor go to its one channel.
 
 ```
 sensor add ina260 41 volt@02:2bu*0.00125 cur@01:2bs*0.00125 pow@03:2bu*0.01
-sensor add mlx 5a temp@07:2lup*0.02+-273.15      # объектная T MLX90614, Кельвины -> °C, с PEC
+sensor add mlx 5a temp@07:2lup*0.02+-273.15      # MLX90614 object T, kelvins -> °C, with PEC
 ```
 
-Строка разбирается при вводе: `sensor add` отвечает `OK` или `err: <что не так>`, одноимённый датчик
-заменяется. Так закрывается весь линейный регистровый хвост (INA-семейство, простые барометры,
-MLX90614) без флеша на каждый датчик.
+The line is parsed on entry: `sensor add` answers `OK` or `err: <what is wrong>`, and a sensor of the same name
+is replaced. This covers the whole linear-register tail (the INA family, simple barometers,
+MLX90614) without flashing for every sensor.
 
-## Перенос существующей ноды (с сохранением ID)
+## Migrating an existing node (keeping its ID)
 
 ```
-cargo run -p provision -- --prv-file key.txt --prefs prefs.txt --admin <pubkey> --clock <unix-время> --out part.bin
+cargo run -p provision -- --prv-file key.txt --prefs prefs.txt --admin <pubkey> --clock <unix-time> --out part.bin
 espflash write-bin 0x400000 part.bin
 ```
 
-`key.txt` — ключ из `get prv.key` (128 hex-символов). Файл, а не `--prv <ключ>`: командную строку видят
-другие пользователи машины, и она остаётся в истории шелла.
+`key.txt` is the key from `get prv.key` (128 hex characters). A file, not `--prv <key>`: other users of the machine
+can see the command line, and it stays in the shell history.
 
-## Проверки
+## Checks
 
-`cargo test -p meshcore`: ключи/подписи/ECDH сверены байт-в-байт с C-библиотекой upstream,
-AES/HMAC — по FIPS-197/RFC 4231, регионы — с независимой реализацией; сквозные сценарии
-(пересылка, логин, CLI, TRACE, регионы, динамический CR, OTA по LoRa, очередь MQTT) в `tests/network.rs`,
-room server (логин, посты, рассылка и ACK, keep-alive, пароль комнаты, соседство с репитером) — в `tests/room.rs`,
-компаньон (сообщения напрямую и через репитер, каналы, вход/статус/CLI на репитере, телеметрия, поиск пути,
-импорт/экспорт, очередь, CLI и подпись) — в `tests/companion.rs`; дельта-обновление — в тестах `ota.rs`.
-Совместимость компаньона с приложениями: `cargo run -p companion-sim`, затем
-`python tools/companion-sim/interop.py` (официальная библиотека `meshcore`, 45 проверок).
+`cargo test -p meshcore`: keys/signatures/ECDH are checked byte for byte against the upstream C library,
+AES/HMAC against FIPS-197/RFC 4231, regions against an independent implementation; end-to-end scenarios
+(forwarding, login, CLI, TRACE, regions, dynamic CR, OTA over LoRa, the MQTT queue) are in `tests/network.rs`,
+the room server (login, posts, delivery and ACK, keep-alive, room password, living alongside a repeater) in `tests/room.rs`,
+the companion (messages direct and through a repeater, channels, login/status/CLI on a repeater, telemetry, path discovery,
+import/export, the queue, CLI and signing) in `tests/companion.rs`; delta updates in the tests of `ota.rs`.
+Companion compatibility with the apps: `cargo run -p companion-sim`, then
+`python tools/companion-sim/interop.py` (the official `meshcore` library, 45 checks).
 
-## Пока нет
+## Not yet
 
-Глубокий сон, датчики на платах, кроме Pro Micro, GPS на платах, кроме T-Echo, мосты (RS232/ESP-NOW), протокол V2.
+Deep sleep, sensors on boards other than the Pro Micro, GPS on boards other than the T-Echo, bridges (RS232/ESP-NOW), protocol V2.
