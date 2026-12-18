@@ -4,9 +4,12 @@ This project continues [cm4ker/meshcore-rs](https://github.com/cm4ker/meshcore-r
 The original author wrote this README in Russian; this is an English translation.
 Thanks to cm4ker and the contributors for the original work.
 
+This repository is under an overhaul. Statements below about releases and future work come from the
+original project and are under review.
+
 [MeshCore](https://github.com/meshcore-dev/MeshCore) firmware rewritten in Rust: a repeater (with room server)
 and a companion (companion radio).
-Compatible on air with the original C++ firmware (v1.18): the same packet format, the same
+Tested compatible on air with the C++ MeshCore firmware (v1.18): the same packet format, the same
 cryptography, the same routing logic.
 Tested on a live network: a MeshCore v1.18 companion logs in, gets status, telemetry, ACL,
 and runs CLI and TRACE through this firmware.
@@ -18,7 +21,7 @@ and runs CLI and TRACE through this firmware.
 | Heltec WiFi LoRa 32 V4 (V4.2, V4.3) | `firmware/models/heltec/v4` | ESP32-S3, SX1262 + FEM (GC1109 / KCT8103L), 16 MB flash | OLED 128×64 | yes: room server, Wi-Fi and MQTT, ESP-NOW bridge, power saving | yes | BLE and Wi-Fi (TCP 5000) at the same time, USB | LoRa, Wi-Fi, BLE; two slots, automatic rollback |
 | Heltec WiFi LoRa 32 V3 | `firmware/models/heltec/v3` | ESP32-S3, SX1262 without FEM, 8 MB flash | OLED 128×64 | yes, as V4 | builds, not tested on the board | as V4 | as V4, slots of 3.4 MB |
 | Heltec Wireless Paper (V1.1.1, SSD1682) | `firmware/models/heltec/paper` | ESP32-S3, SX1262 without FEM, 8 MB flash | e-paper 250×122 | yes, as V3, without GPS | yes | companion: BLE and Wi-Fi, USB (CP2102) | as V3; the companion over the app connection is tested on the board |
-| Seeed XIAO ESP32-C6 + Waveshare Core2021-HF | `firmware/models/xiao-c6` | ESP32-C6, Semtech LR2021, 4 MB flash | none | yes: room server, Wi-Fi and MQTT; does not measure the battery | yes | BLE or Wi-Fi (not together; TCP is unreliable for now), USB | over the app connection; two slots of 1.75 MB, a whole image without compression |
+| Seeed XIAO ESP32-C6 + Waveshare Core2021-HF | `firmware/models/xiao-c6` | ESP32-C6, Semtech LR2021, 4 MB flash | none | yes: room server, Wi-Fi and MQTT; does not measure the battery | yes | BLE or Wi-Fi (not together; TCP is unreliable), USB | over the app connection; two slots of 1.75 MB, a whole image without compression |
 | LilyGo LoRa32 T3-S3 | `firmware/models/t3s3` | ESP32-S3 (S3FH4R2), SX1262 without FEM, 4 MB flash, 2 MB PSRAM | OLED 128×64 (SSD1306 on I2C 18/17; if absent, it works without a screen) | yes: room server, power saving (light sleep between packets), battery; no GPS | yes, tested with the MeshCore app over BLE (pairing, contacts from the air, charge 4.14 V) | repeater: USB (console); companion: BLE and USB | as the XIAO: two slots of 1.75 MB; images in releases `t3s3-repeater`, `t3s3-companion` |
 | LilyGO T-Echo | `firmware/models/t-echo` | nRF52840, SX1262, QSPI flash | e-paper 200×200 | yes: room server, GPS L76K, sensors on I2C; no Wi-Fi; BLE only for updates (`fw ble`); not tested on the board | yes, with GPS L76K | repeater: USB (console); companion: BLE and USB | repeater: LoRa (delta) or BLE; companion: over the app connection; the previous firmware stays on the QSPI, rollback to it; the first firmware is a UF2 |
 | nRF52840 Pro Micro ("Faketec", upstream `promicro`) | `firmware/models/promicro` | nRF52840, SX1262 (HT-RA62, E22), internal flash only | OLED 128×64 (SSD1306 on I2C 0x3C; if absent, it works without a screen); buzzer on pin 9 (P1.06) | yes: room server, sensors on I2C in telemetry (INA219 and INA226: a solar panel), no Wi-Fi; BLE only for updates (`fw ble`) | yes, up to 350 contacts, sensors in telemetry | repeater: USB (console); companion: BLE and USB | a delta in place with rollback (a full image is a UF2): the repeater over LoRa (a signed release) or BLE; the companion from a repeater over LoRa or over the app connection; the first firmware is a UF2 |
@@ -38,8 +41,8 @@ Pro Micro, T114 and T096 also have a `.uf2` for the USB bootloader (for web flas
   password guessing is slowed down: after 10 wrong passwords in 10 minutes (from anyone), passwords are not
   compared until those 10 minutes end; the admins' timestamps are kept in flash with the ACL, so a recorded
   command (for example, `reboot`) cannot be replayed after a reboot;
-- **regions / transport codes** (roadmap): `region put|def|load|save|allowf|denyf|default|home|list`;
-- **dynamic coding rate** (roadmap): `set dyncr on`: for direct packets to a neighbor the CR is chosen
+- **regions / transport codes** (a MeshCore roadmap item): `region put|def|load|save|allowf|denyf|default|home|list`;
+- **dynamic coding rate** (a MeshCore roadmap item): `set dyncr on`: for direct packets to a neighbor the CR is chosen
   by the link's SNR (4/5 on strong ones, 4/8 on weak ones); receivers need no configuration;
 - **update over LoRa**: the image is sent as admin requests from any companion (`tools/ota-lora`);
   usually only a **delta** against the running firmware (bsdiff + zlib): ~20 KB and 3 minutes instead of an hour.
@@ -60,7 +63,7 @@ Pro Micro, T114 and T096 also have a `.uf2` for the USB bootloader (for web flas
 - **network time** (an extension of this firmware): a node without internet, GPS or a phone takes the time from
   nw.ommesh.ru, signed with its key, from the gateways' beacons and on request with a nonce (section "Network
   time"); by default it only listens;
-- **room server** and **several virtual nodes on one device** (roadmap): `set room on` +
+- **room server** and **several virtual nodes on one device** (a MeshCore roadmap item): `set room on` +
   reboot: next to the repeater, on the same radio, a room comes up with its own key, passwords and
   ACL (posts, delivery to members with acknowledgment, keep-alive, as upstream `simple_room_server`);
   its CLI is available over the air to the room's admin and in the console as `room <command>` (`room.post <text>`);
@@ -89,7 +92,7 @@ Pro Micro, T114 and T096 also have a `.uf2` for the USB bootloader (for web flas
   the next one waits a minute, then twice as long, up to an hour, while paired phones connect without waiting),
   USB serial and TCP port 5000 when Wi-Fi is configured (`set wifi.ssid`, `set wifi.pwd`). On the Heltec V4
   (ESP32-S3) BLE and Wi-Fi work at the same time; on the XIAO C6 Wi-Fi replaces BLE (in esp-radio for the C6
-  radio coexistence is not finished yet), and TCP is unreliable there for now: the first reply on a new
+  radio coexistence is not finished yet), and TCP is unreliable there: the first reply on a new
   connection is often lost (the C6's Wi-Fi in esp-radio 1.0.0-beta.1). Replies go to the channel
   the request came from, notifications to all of them.
   **Manual round-trip path** (`set rtpath on`, off by default; the upstream roadmap item
@@ -160,7 +163,7 @@ firmware/models/        boards, each with its own crate: firmware, flash layout,
     paper/              Wireless Paper: a V3 with e-paper 250×122 instead of the OLED and its own pins;
                         images heltec-paper-repeater, heltec-paper-companion
   xiao-c6/              XIAO ESP32-C6 + LR2021 (Waveshare Core2021-HF): companion and repeater
-                        (`repeater`, on the shared `repeater_app`; not in releases yet)
+                        (`repeater`, on the shared `repeater_app`; not in releases)
   t3s3/                 LilyGo LoRa32 T3-S3 (ESP32-S3, SX1262 without FEM, 4 MB flash): companion and
                         repeater; console on the chip's USB, OLED 128×64 over I2C, battery on GPIO1,
                         layout as the XIAO's; images t3s3-repeater, t3s3-companion
@@ -473,8 +476,7 @@ Updates are in place, as on the T114, but with its own layout (`promicro/ota_lay
 0x26000..0x84000, 32 KiB for the shift, the installer at 0x8C000, companion data 0x9C000..0xD4000, below
 the factory file system (0xD4000), which stays as it was. A plan is accepted only if both
 the previous and the new image fit with the shift: the limit is 385024 bytes (376 KiB), the board's image is 359408
-bytes (351 KiB). The first firmware is a `.uf2`: double-press RST, the file onto the drive `HT-n5262G`. The board has
-no deltas yet, as this is its first release; moving from a local build to a release over the air needs
+bytes (351 KiB). The first firmware is a `.uf2`: double-press RST, the file onto the drive `HT-n5262G`. Moving from a local build to a release over the air needs
 a separately signed delta from the exact `.bin` of that build.
 
 ```powershell
@@ -487,7 +489,7 @@ python ..\..\..\tools\uf2\elf2uf2.py target\thumbv7em-none-eabihf\release\compan
 
 ### ota-app: update a node over USB or BLE
 
-A program that needs no Python installed. Every release has it on the
+A program that needs no Python installed. A release includes it on the
 [releases page](https://github.com/cm4ker/meshcore-rs/releases), next to the firmware:
 
 | System | File |
@@ -500,7 +502,7 @@ A program that needs no Python installed. Every release has it on the
 From the same release, download the firmware for your board and role:
 `<board>-<role>-<version>-r<number>.mcfw`, for example `xiao-c6-companion-0.9.0-r130.mcfw`. A node with
 a pinned root key (CI builds pin it themselves) installs only a `.mcfw` from a release, and
-only for its own board and role. It rejects any other file, and the firmware is not harmed.
+only for its own board and role. It rejects any other file, and the running firmware stays as it is.
 
 On macOS and Linux the program has to be allowed to run:
 
@@ -624,7 +626,7 @@ Like a pinned TLS certificate. A release is built and signed by GitHub Actions
 (`.github/workflows/release.yml`; on every push it only runs the tests and builds all the boards, a release is
 a run started by hand with a version: `gh workflow run release.yml -f version=0.5.0`): every build is packed into a `.mcfw`:
 a manifest (board, role, release number, size and SHA-256 of the image), Ed25519 signatures and the image itself
-(`crates/meshcore/src/release.rs`). The root key is the `MCFW_ROOT_KEY` secret in the repository; its
+(`crates/meshcore/src/release.rs`). The workflow reads the root key from the `MCFW_ROOT_KEY` secret; its
 fingerprint (the SHA-256 of the public key) is in every release (`root.txt`).
 
 A release carries every board and role, so all devices run the same release. A board whose code
@@ -635,13 +637,12 @@ the release (`content.txt`), and the release notes name the boards with the same
 it follows: for a stable release the last stable one, for a dev release the last of either. If nothing
 changed, there is no release.
 
-Releases come out as dev (`-f channel=dev`, the default); they are installed by the test nodes and by those who
-follow dev (`set fw.channel dev`). Stable is a dev release that has run for 7 days on the test
-nodes without a rollback: every day `.github/workflows/promote.yml` takes the newest dev release, if it is
+Releases come out as dev (`-f channel=dev`, the default); they are installed by nodes that
+follow dev (`set fw.channel dev`). Stable is a promoted dev release: every day `.github/workflows/promote.yml` takes the newest dev release, if it is
 7 days old, newer than the last stable one and not on hold, and releases its images as stable: the same bytes,
 the same build number, the name without `-dev.N` (0.9.0-dev.3 → 0.9.0), signed with a stable manifest, with deltas from
 the previous releases. Nothing is rebuilt, and nodes on dev download nothing. A new dev release
-starts the 7 days over: only the one that no newer release followed has lived a week on the test nodes.
+starts the 7 days over.
 To hold a release, put a line `hold` in its notes on GitHub. By hand: `gh workflow run promote.yml -f
 tag=v0.9.0-dev.3-r136` (any dev release newer than the last stable one; `-f force=true` skips the 7-day wait).
 The notes of a stable release are put together from the `CHANGELOG.md` sections of all the dev releases since the last
@@ -651,7 +652,8 @@ A device with a pinned fingerprint installs only a release signed by that key, f
 board and role and not older than its own build, whoever brings it. Without a pinned fingerprint it takes
 any image, but only "at close range": over BLE after pairing, over Wi-Fi through `fw wifi`, and over USB. Over LoRa
 (where the admin password is enough) and over the companion's TCP port (no authentication, as in upstream) such
-a device does not start an update. CI builds pin the project's root from the start (`MCFW_ROOT` at build time):
+a device does not start an update. CI builds pin a root from the start (`MCFW_ROOT` at build time; the fingerprint in
+`.github/workflows/release.yml` is the original project's, and this project does not control that key):
 it applies on a new device and after a settings reset, and settings already saved are not changed.
 Local builds do not pin a root.
 
@@ -668,11 +670,7 @@ companion's keys: without a root the companion takes no firmware over the networ
 
 Those who want to decide for themselves which releases go on their devices, and not take every one, also pin
 their own owner key. The device then installs a release only if both the root and the owner signed it.
-The key is created and releases are signed on the releases page (nw.ommesh.ru/releases.html): the browser
-computes the signature, and the key (a file with a 32-byte seed in hex, as from `ota-sign keygen`) does not go to the server.
-It can be done locally too: `ota-sign sign <file>.mcfw --key owner.key`, then upload the file to the same page
-(only the signatures are taken from it). The server hands out a release with the signature of the owner of the device that
-asks, so other owners' signatures do not make the update larger.
+The key is created with `ota-sign keygen`, and a release is signed with `ota-sign sign <file>.mcfw --key owner.key`.
 
 ```
 set fw.owner <fingerprint>        # needs a pinned root; several separated by commas, off to unpin
@@ -703,9 +701,9 @@ any release suits them).
 An extension of this firmware, off by default (`crates/meshcore/src/fwshare.rs`). A repeater takes
 deltas from the release server (nw.ommesh.ru) over Wi-Fi, installs them and hands them on to its neighbors; a companion on Wi-Fi
 also takes its delta from the server and does not use the air. A repeater with no internet and a companion with no Wi-Fi
-fetch the delta from a neighboring repeater over LoRa, in chunks, in the background. Neither the repeater nor the server needs
-to be trusted: a node pulls an update only with a pinned root key and installs only what that key
-has signed.
+fetch the delta from a neighboring repeater over LoRa, in chunks, in the background. A node pulls an update only with a
+pinned root key and installs only what that key has signed. The default release server, nw.ommesh.ru, is not run by
+this project; `set fw.server` changes it.
 
 A CI release carries, besides the `.mcfw` files, deltas from the three previous releases of the board and role (`.mcfd`: the envelope of the new release,
 the length and SHA-256 of the image the delta is from, and a compressed bsdiff patch; `ota-sign delta` / `verify --base`).
@@ -760,7 +758,7 @@ up to four neighbors heard directly in the last two days, best SNR first; one th
 twice is skipped. `set fw.source PKIO` (the neighbor's name from its advert, or the start of its key, 8 hex digits or more)
 means from that neighbor only. A chunk is 156 bytes, with a 3 s pause between chunks: with the request and the reply that is ~4 s per
 chunk and about a quarter of the airtime nearby; a 40 KB delta arrives in some 20 minutes. Repeating goes on as
-usual meanwhile. The neighbor does not need to be trusted: only what the pinned root has signed is installed.
+usual meanwhile. Only what the pinned root has signed is installed.
 
 A companion on Wi-Fi (Heltec V3/V4, Wireless Paper, XIAO C6 with `wifi.ssid`) asks the release server
 itself and takes the delta the same way as over LoRa: in chunks straight into the update session, as they
@@ -776,7 +774,7 @@ meshcore-cli -s COM4 cli "fw"
 ```
 
 Channels: a CI release is built as `dev` (the default, a pre-release on GitHub) or `stable`; the channel
-is written in the signed manifest (the `dev` flag) and cannot be forged. By default devices follow
+is written in the signed manifest (the `dev` flag) and is covered by the signature. By default devices follow
 `stable` and take only stable releases by themselves; with `set fw.channel dev`, all of them. A node does not install a release older than
 the one it runs: from dev it moves back to stable with the next stable release.
 By hand (USB, BLE, the app, `ota_app.py`) any signed release can be installed.
@@ -803,8 +801,9 @@ page at the node's address on the local network instead of an access point (uplo
 
 ## Network time
 
-The server nw.ommesh.ru signs its time with a key built into the firmware (`be02833c`); nodes check
-the signature themselves, so it does not need the repeaters and gateways on the way, and they cannot forge the time.
+The default time server, nw.ommesh.ru, is not run by this project; `set time.server` changes it. The server
+signs its time with a key built into the firmware (`be02833c`), and a node checks that signature itself, not the
+repeaters and gateways on the way.
 
 - **Beacon.** A repeater with internet and `time.serve on` (a gateway) sends the signed time `time.beacon` times a day (4 by
   default) as a GRP_DATA flood packet in the `#time` channel. A node moves its clock by it
@@ -909,6 +908,6 @@ import/export, the queue, CLI and signing) in `tests/companion.rs`; delta update
 Companion compatibility with the apps: `cargo run -p companion-sim`, then
 `python tools/companion-sim/interop.py` (the official `meshcore` library, 45 checks).
 
-## Not yet
+## Not supported
 
 Deep sleep, sensors on boards other than the Pro Micro, GPS on boards other than the T-Echo, bridges (RS232/ESP-NOW), protocol V2.
