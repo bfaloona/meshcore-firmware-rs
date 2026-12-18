@@ -670,7 +670,7 @@ companion's keys: without a root the companion takes no firmware over the networ
 
 Those who want to decide for themselves which releases go on their devices, and not take every one, also pin
 their own owner key. The device then installs a release only if both the root and the owner signed it.
-The key is created with `ota-sign keygen`, and a release is signed with `ota-sign sign <file>.mcfw --key owner.key`.
+The key is created with `ota-sign keygen owner.key`, and a release is signed with `ota-sign sign <file>.mcfw --key owner.key`.
 
 ```
 set fw.owner <fingerprint>        # needs a pinned root; several separated by commas, off to unpin
