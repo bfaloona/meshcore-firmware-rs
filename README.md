@@ -490,7 +490,7 @@ python ..\..\..\tools\uf2\elf2uf2.py target\thumbv7em-none-eabihf\release\compan
 ### ota-app: update a node over USB or BLE
 
 A program that needs no Python installed. A release includes it on the
-[releases page](https://github.com/cm4ker/meshcore-rs/releases), next to the firmware:
+[releases page](https://github.com/bfaloona/meshcore-firmware-rs/releases), next to the firmware:
 
 | System | File |
 |---|---|

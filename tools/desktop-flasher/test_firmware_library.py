@@ -25,7 +25,7 @@ def image_file(delta=False):
 
 def asset(name, data):
     return dict(name=name, size=len(data), digest="sha256:" + hashlib.sha256(data).hexdigest(),
-                browser_download_url=f"https://github.com/cm4ker/meshcore-rs/releases/download/{TAG}/{name}")
+                browser_download_url=f"https://github.com/bfaloona/meshcore-firmware-rs/releases/download/{TAG}/{name}")
 
 
 class FirmwareLibraryTest(unittest.TestCase):
