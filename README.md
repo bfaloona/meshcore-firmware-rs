@@ -24,6 +24,7 @@ and runs CLI and TRACE through this firmware.
 | nRF52840 Pro Micro ("Faketec", upstream `promicro`) | `firmware/models/promicro` | nRF52840, SX1262 (HT-RA62, E22), internal flash only | OLED 128×64 (SSD1306 on I2C 0x3C; if absent, it works without a screen); buzzer on pin 9 (P1.06) | yes: room server, sensors on I2C in telemetry (INA219 and INA226: a solar panel), no Wi-Fi; BLE only for updates (`fw ble`) | yes, up to 350 contacts, sensors in telemetry | repeater: USB (console); companion: BLE and USB | a delta in place with rollback (a full image is a UF2): the repeater over LoRa (a signed release) or BLE; the companion from a repeater over LoRa or over the app connection; the first firmware is a UF2 |
 | Heltec Mesh Node T114 | `firmware/models/t114` | nRF52840, SX1262, internal flash | TFT 240×135 | yes, as Pro Micro, with a screen and GPS | yes, as Pro Micro, with a screen and GPS | as Pro Micro | a delta in place with rollback (a full image is a UF2); the first firmware is a UF2 (drive `HT-n5262`) |
 | Heltec Mesh Node T096 | `firmware/models/t096` | nRF52840, SX1262 + KCT8103L amplifier, internal flash | TFT 160×80 (ST7735) | no: companion only | yes: BLE and USB, PIN on the screen, GNSS UC6580 | BLE and USB | a delta in place with rollback (a full image is a UF2); the first firmware is a UF2 (drive `HT-n5262G`) |
+| Heltec MeshPocket V1 | `firmware/models/mesh-pocket` | nRF52840, SX1262, internal flash | e-paper 250×122 (SSD1680) | no: companion only | yes: BLE and USB | BLE and USB | a delta in place with rollback, as the T096 |
 
 In a GitHub release every build has its own file `<board>-<role>-<version>-r<number>.mcfw`
 (`heltec-v4-repeater`, `heltec-v3-companion`, `xiao-c6-repeater`, `t-echo-companion`…); the T-Echo,
@@ -53,9 +54,9 @@ Pro Micro, T114 and T096 also have a `.uf2` for the USB bootloader (for web flas
 - **automatic updates** (`fw.auto`): from the release server over Wi-Fi or from a neighbor over LoRa, on
   the repeater and the companion with the same commands; `fw` shows where things stand;
 - **Wi-Fi + MQTT observer**, compatible with MeshCoreTel: packets and status
-  (`mqtt.packets`, `mqtt.tx`, `mqtt.raw`) to `meshcore/<IATA>/<key>/…` on meshcoretel.ru (TCP), ommesh and
-  LetsMesh EU/US (MQTT over WebSocket and TLS 1.3 with certificate chain verification, login by a JWT
-  signed with the node's key); time over SNTP;
+  (`mqtt.packets`, `mqtt.tx`, `mqtt.raw`) to `meshcore/<IATA>/<key>/…` on meshcoretel.ru and ommesh,
+  both over plain TCP (ommesh: login by a JWT signed with the node's key); LetsMesh EU/US need TLS,
+  which this firmware does not have; time over SNTP;
 - **network time** (an extension of this firmware): a node without internet, GPS or a phone takes the time from
   nw.ommesh.ru, signed with its key, from the gateways' beacons and on request with a nonce (section "Network
   time"); by default it only listens;
@@ -179,6 +180,9 @@ firmware/models/        boards, each with its own crate: firmware, flash layout,
   t096/                 Heltec Mesh Node T096 (companion only): the promicro library with its own
                         board: pins and the KCT8103L amplifier (board.rs), ST7735 160×80 (tft.rs),
                         GNSS UC6580 (gps.rs); flash layout: ../promicro/ota_layout.rs
+  mesh-pocket/          Heltec MeshPocket V1 (companion only): the promicro library with its own
+                        board: pins (board.rs), SSD1680 e-paper 250×122 (epaper.rs); flash layout
+                        as the T096
 tools/uf2/              ELF -> UF2 and flashing a board with a UF2 bootloader (T-Echo, Pro Micro, T114,
                         T096)
 tools/provision/        image of the settings partition (moving the key and configuration from other firmware)
@@ -789,7 +793,7 @@ set wifi.ssid <network>
 set wifi.pwd <password>
 set wifi.enabled off         # turn Wi-Fi off without forgetting the network; on turns it back on
 set mqtt.iata OMS            # region code in the topics; UNSET: do not publish
-set mqtt.ommesh on           # meshcoretel is on by default; also letsmesh-eu, letsmesh-us; 3 at most
+set mqtt.ommesh on           # meshcoretel is on by default; ommesh is the only other broker
 set mqtt.tx on               # publish the node's own transmissions too
 get mqtt.status              # wifi:up ntp:up iata:OMS meshcoretel:up ... ommesh:up ...
 ```
