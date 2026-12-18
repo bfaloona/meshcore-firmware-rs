@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 final class FirmwareReleases {
     static final String[] BOARDS={"", "heltec-v4", "heltec-v3", "xiao-c6",
         "t-echo", "promicro", "heltec-paper", "heltec-t114", "t3s3", "heltec-t096", "heltec-mesh-pocket"};
-    static final String API="https://api.github.com/repos/cm4ker/meshcore-rs/releases?per_page=20";
+    static final String API="https://api.github.com/repos/bfaloona/meshcore-firmware-rs/releases?per_page=20";
     static final int REPEATER=1, COMPANION=2;
     static final int MAX_IMAGE=8*1024*1024;
     private static final int MAX_MCFW_ENVELOPE=54+31+8*96;
@@ -207,7 +207,7 @@ final class FirmwareReleases {
     }
     static boolean validAssetUrl(Asset asset){
         return RELEASE_TAG.matcher(asset.tag).matches()&&FILENAME.matcher(asset.name).matches()&&
-            asset.url.equals("https://github.com/cm4ker/meshcore-rs/releases/download/"+asset.tag+"/"+asset.name);
+            asset.url.equals("https://github.com/bfaloona/meshcore-firmware-rs/releases/download/"+asset.tag+"/"+asset.name);
     }
 
     static byte[] downloadBytes(Asset asset,Ota.Progress progress)throws Exception {
