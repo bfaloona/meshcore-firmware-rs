@@ -13,8 +13,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from meshcore_ota import BOARDS, ROLES
 
 
-API = "https://api.github.com/repos/cm4ker/meshcore-rs/releases?per_page=20"
-DOWNLOAD_PREFIX = "/cm4ker/meshcore-rs/releases/download/"
+API = "https://api.github.com/repos/bfaloona/meshcore-firmware-rs/releases?per_page=20"
+DOWNLOAD_PREFIX = "/bfaloona/meshcore-firmware-rs/releases/download/"
 MAX_SIZE = 8 * 1024 * 1024
 MAX_ENVELOPE = 54 + 31 + 8 * 96
 UF2_BOARDS = {4, 5, 7, 9}
