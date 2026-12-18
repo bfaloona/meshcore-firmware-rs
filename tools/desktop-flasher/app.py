@@ -1,4 +1,4 @@
-"""Русский интерфейс прошивальщика для macOS и Linux."""
+"""Russian-language interface of the flasher for macOS and Linux."""
 import asyncio
 import contextlib
 import io
