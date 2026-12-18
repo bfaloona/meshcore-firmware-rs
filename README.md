@@ -1,14 +1,15 @@
 # MeshCore in Rust
 
+This project continues [cm4ker/meshcore-rs](https://github.com/cm4ker/meshcore-rs), which is now archived.
+The original author wrote this README in Russian; this is an English translation.
+Thanks to cm4ker and the contributors for the original work.
+
 [MeshCore](https://github.com/meshcore-dev/MeshCore) firmware rewritten in Rust: a repeater (with room server)
 and a companion (companion radio).
 Compatible on air with the original C++ firmware (v1.18): the same packet format, the same
 cryptography, the same routing logic.
 Tested on a live network: a MeshCore v1.18 companion logs in, gets status, telemetry, ACL,
 and runs CLI and TRACE through this firmware.
-
-This project continues [cm4ker/meshcore-rs](https://github.com/cm4ker/meshcore-rs), which is now archived.
-Thanks to cm4ker and the contributors for the original work.
 
 ## Supported devices
 
