@@ -7,6 +7,9 @@ Thanks to cm4ker and the contributors for the original work.
 This repository is under an overhaul. Statements below about releases and future work come from the
 original project and are under review.
 
+This repository has no releases yet. The latest builds are on the original project's
+[releases page](https://github.com/cm4ker/meshcore-rs/releases): `v0.9.0-dev.29-r291` (prerelease) and `v0.8.6-r76` (stable).
+
 [MeshCore](https://github.com/meshcore-dev/MeshCore) firmware rewritten in Rust: a repeater (with room server)
 and a companion (companion radio).
 Tested compatible on air with the C++ MeshCore firmware (v1.18): the same packet format, the same
@@ -490,7 +493,9 @@ python ..\..\..\tools\uf2\elf2uf2.py target\thumbv7em-none-eabihf\release\compan
 ### ota-app: update a node over USB or BLE
 
 A program that needs no Python installed. A release includes it on the
-[releases page](https://github.com/bfaloona/meshcore-firmware-rs/releases), next to the firmware:
+[releases page](https://github.com/bfaloona/meshcore-firmware-rs/releases), next to the firmware. This repository has no
+releases yet; the original project's prerelease
+[`v0.9.0-dev.29-r291`](https://github.com/cm4ker/meshcore-rs/releases/tag/v0.9.0-dev.29-r291) includes it:
 
 | System | File |
 |---|---|
